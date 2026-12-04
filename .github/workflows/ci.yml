@@ -54,6 +54,35 @@ jobs:
       - run: pnpm test
       - run: pnpm build
 
+  infra:
+    name: Lambda bundles, solver image and CDK synth
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+        with:
+          enable-cache: true
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Install Python and dependencies
+        run: uv sync --locked
+      - name: Build the API Lambda bundle (must not contain OR-Tools)
+        run: bash scripts/build_api_lambda.sh
+      - name: Solver image requirements match uv.lock
+        run: git diff --exit-code docker/solver-requirements.txt
+      - name: CDK synth
+        working-directory: infra
+        run: npx -y aws-cdk@2 synth -q
+      - name: Build the solver image
+        run: docker build -f docker/solver.Dockerfile -t gym-solver .
+      - name: Solve an example inside the image
+        run: |
+          docker run --rm -v "$PWD/solver/examples:/examples:ro" --entrypoint python gym-solver \
+            -m scheduler_solver /examples/week_limitations.json --time-limit 10 --quiet
+          docker run --rm --entrypoint python gym-solver -c \
+            "import scheduler_backend.worker, scheduler_solver.model; print('worker imports ok')"
+
   hygiene:
     name: Repo hygiene
     runs-on: ubuntu-latest

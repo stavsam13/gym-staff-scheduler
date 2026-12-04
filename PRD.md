@@ -321,7 +321,6 @@ A plan for 15 employees × about 26 days is a few hundred small assignments, wel
 - Job items expire after 90 days (TTL on `expiresAt`).
 - No GSIs are needed: every access is by the gym's partition key and a sort-key prefix.
 
-
 ### 8.4 API (all routes require a JWT)
 ```
 GET/PUT            /settings

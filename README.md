@@ -5,23 +5,25 @@ Plans a whole month of gym staff shifts automatically, respecting labour rules (
 It's a real tool for one gym manager, and a portfolio project for serverless AWS: CDK, Lambda, SQS, DynamoDB, Cognito, CloudFront, and GitHub Actions with OIDC.
 
 - **Requirements, architecture and phases:** [`PRD.md`](PRD.md)
-- **Status:** Phase 1 (solver, rule checker and "who can cover?"; local only). See [`solver/README.md`](solver/README.md).
+- **Status:** Phase 2 (backend API, solver worker and AWS infrastructure as code). See [`solver/README.md`](solver/README.md) for the solver and [`infra/README.md`](infra/README.md) to deploy.
 
 ## Repository layout
 
 | Path | What |
 |---|---|
 | `solver/` | `scheduler_solver`: a pure Python package (no AWS). It holds the OR-Tools CP-SAT model, the rule checker and "who can cover?". |
-| `backend/` | `scheduler_backend`: the Lambda handlers (API and solver worker), models and repositories. |
+| `backend/` | `scheduler_backend`: the API Lambda (all routes in PRD §8.4), the SQS solver worker, the DynamoDB repository and the seed CLI. Tests run against moto. |
 | `frontend/` | React + TypeScript + Vite. |
-| `infra/` | The AWS CDK app in Python (Phase 2). |
-| `docker/` | The solver Lambda container image (Phase 2). |
+| `infra/` | The AWS CDK app in Python: data, auth, solver, api and monitoring stacks. |
+| `docker/` | The solver Lambda container image (OR-Tools). |
+| `scripts/` | Lambda bundling and `api_demo.py`, an end-to-end walk-through against a deployed stack. |
 | `.github/workflows/` | `ci.yml` runs lint, type checks, tests and the build on every PR and on `main`. |
 
 ## Prerequisites
 
 - [uv](https://docs.astral.sh/uv/) ≥ 0.5. It installs Python 3.12 for you.
 - Node.js 22 and [pnpm](https://pnpm.io/) 10
+- To deploy: an AWS account, the AWS CLI and Docker (see [`infra/README.md`](infra/README.md))
 
 ## Setup
 

@@ -1,0 +1,13 @@
+[project]
+name = "scheduler-infra"
+version = "0.1.0"
+description = "AWS CDK app: data, auth, api, solver and monitoring stacks."
+requires-python = ">=3.12,<3.13"
+dependencies = ["aws-cdk-lib>=2.200", "constructs>=10.4"]
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["scheduler_infra"]

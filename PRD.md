@@ -321,7 +321,6 @@ A plan for 15 employees × about 26 days is a few hundred small assignments, wel
 - Job items expire after 90 days (TTL on `expiresAt`).
 - No GSIs are needed: every access is by the gym's partition key and a sort-key prefix.
 
-
 ### 8.4 API (all routes require a JWT)
 ```
 GET/PUT            /settings
@@ -341,13 +340,13 @@ GET                /jobs/{jobId}                   → { status, planRef?, error
 GET                /plans/{month}                  (versions + head)
 GET/PUT            /plans/{month}/v/{n}            (read / save manual edits as new version)
 POST               /plans/{month}/v/{n}/validate   → hard-rule violations + warnings
-POST               /plans/{month}/v/{n}/cover      body: { date, shift | assignmentId, markUnavailable? } → ranked candidates
+POST               /plans/{month}/v/{n}/cover      body: { date, shift | employeeId, markUnavailable?, showAll? } → ranked candidates
 GET                /plans/{month}/v/{n}/diff?from={m}
 POST               /plans/{month}/v/{n}/weeks/{weekStart}/publish → publication
 GET                /publications?weekStart=YYYY-MM-DD
 GET                /publications/{weekStart}/v/{n}/export.csv
 ```
-Request and response schemas are defined with Pydantic and validated at the edge.
+Request and response schemas are defined with Pydantic and validated at the edge. All routes are served by one API Lambda (Powertools router); bad input returns `422` with field details, unknown ids `404`, stale versions `409`. The `/setup/import/*` routes ship with the Excel importer in Phase 3 (D24).
 
 ### 8.5 Solver spec
 - **Input:** a pure JSON document containing:
@@ -461,6 +460,7 @@ Tooling: `uv` for Python dependencies, `ruff` + `mypy`, `pre-commit`, and `pnpm`
 - CDK stacks: DynamoDB, Cognito (passkey + TOTP), HTTP API + Lambdas, SQS + the solver container Lambda + DLQ.
 - All endpoints in §8.4: CRUD, generate/replan/jobs, validate, cover, diff, publish, CSV, leave balance.
 - Seed script: default shift types, staffing curve and settings.
+- The Excel import routes (`/setup/import/*`) are built with the importer in Phase 3 (D24).
 - Create the manager user manually, with a documented CLI command and the break-glass reset.
 - **Done when:**
   - `cdk deploy` works from scratch

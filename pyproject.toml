@@ -3,7 +3,7 @@ name = "gym-staff-scheduler"
 version = "0.0.0"
 description = "Workspace root for the gym staff scheduler"
 requires-python = ">=3.12,<3.13"
-dependencies = ["scheduler-solver[cpsat]", "scheduler-backend"]
+dependencies = ["scheduler-solver[cpsat]", "scheduler-backend", "scheduler-infra"]
 
 [dependency-groups]
 dev = [
@@ -20,11 +20,12 @@ dev = [
 package = false
 
 [tool.uv.workspace]
-members = ["solver", "backend"]
+members = ["solver", "backend", "infra"]
 
 [tool.uv.sources]
 scheduler-solver = { workspace = true }
 scheduler-backend = { workspace = true }
+scheduler-infra = { workspace = true }
 
 [tool.ruff]
 line-length = 100
@@ -37,11 +38,11 @@ select = ["E", "W", "F", "I", "B", "UP", "SIM", "RUF", "N", "PT"]
 [tool.mypy]
 python_version = "3.12"
 strict = true
-mypy_path = ["solver", "backend/src", "solver/tests", "backend/tests"]
-files = ["solver", "backend"]
+mypy_path = ["solver", "backend/src", "solver/tests", "backend/tests", "infra"]
+files = ["solver", "backend", "infra", "scripts"]
 explicit_package_bases = true
 
 [tool.pytest.ini_options]
-testpaths = ["solver/tests", "backend/tests"]
+testpaths = ["solver/tests", "backend/tests", "infra/tests"]
 addopts = "-ra --import-mode=importlib"
 pythonpath = ["solver/tests", "backend/tests"]

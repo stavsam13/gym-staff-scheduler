@@ -1,0 +1,15 @@
+absl-py==2.5.1
+annotated-types==0.8.0
+aws-lambda-powertools==3.41.0
+immutabledict==4.3.1
+numpy==2.5.5
+ortools==9.15.6755
+pandas==3.1.2
+protobuf==6.33.6
+pydantic-core==2.50.5
+pydantic==2.14.4
+python-dateutil==2.9.0.post0
+six==1.17.0
+typing-extensions==4.16.0
+typing-inspection==0.4.5
+tzdata==2026.6 ; sys_platform == 'emscripten' or sys_platform == 'win32'

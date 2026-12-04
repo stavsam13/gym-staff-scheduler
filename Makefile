@@ -1,4 +1,4 @@
-.PHONY: setup lint typecheck test check fe-check
+.PHONY: setup lint typecheck test check fe-check build-lambda synth deploy destroy
 
 setup:            ## Install all dependencies and git hooks
 	uv sync
@@ -22,3 +22,15 @@ fe-check:         ## Lint, type-check, test and build the frontend
 	pnpm --dir frontend build
 
 check: lint typecheck test fe-check  ## Everything CI runs
+
+build-lambda:     ## Bundle the API Lambda into build/api and pin the solver image deps
+	bash scripts/build_api_lambda.sh
+
+synth: build-lambda  ## Synthesise the CDK app (no AWS credentials needed)
+	cd infra && npx -y aws-cdk@2 synth -q
+
+deploy: build-lambda ## Deploy all stacks to the signed-in AWS account
+	cd infra && npx -y aws-cdk@2 deploy --all
+
+destroy:          ## Remove all stacks of the stage
+	cd infra && npx -y aws-cdk@2 destroy --all

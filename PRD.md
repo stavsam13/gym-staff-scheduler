@@ -370,7 +370,13 @@ Request and response schemas are defined with Pydantic and validated at the edge
   6. stability changes versus the previous version
   7. spare-capacity placement off-peak
 
-  All weights are configurable.
+  All weights are configurable. Implemented defaults (Phase 1, see `solver/README.md`):
+  - A missing person-hour costs 1,000 / 3,000 / 6,000 for low / normal / peak hours.
+  - Each further missing person in the same hour costs 4× more, so gaps are spread thin.
+  - A 6th day costs 8,000.
+  - A floor breach costs 100,000 per person-hour.
+
+  Coverage always outweighs fairness. A 6th day is preferred over several thin normal hours, but not over one or two thin low-priority hours.
 - **Output:**
   - assignments (with start and end times)
   - shortfalls per date and hour
@@ -431,10 +437,11 @@ Tooling: `uv` for Python dependencies, `ruff` + `mypy`, `pre-commit`, and `pnpm`
 - Implement the solver package and CLI: `python -m scheduler_solver examples/month_normal.json`, plus `--replan-from YYYY-MM-DD` and `cover` subcommands.
 - Implement all rule types in §6.3, the hourly coverage with slack, the shortage policy, explanations, stability, pins and frozen days, and month-boundary history.
 - Example inputs use **15 fake employees**: 11 × 8h, 2 × 7h, 2 × 6h, one of them flagged as manager. They include:
-  - `month_normal.json`: one person on leave in one week, everything else normal. Expect no shortfall and no 6th days.
+  - `month_normal.json`: one person (a 6h trainer) on leave in one week, everything else normal. Expect no shortfall and no 6th days.
+  - `week_one_8h_out.json`: one 8h trainer on leave. Capacity equals demand exactly (530 = 530 person-hours), so only single-person gaps in low-priority hours are acceptable.
   - `week_two_out.json`: two people out in the same week. Expect 6th days and/or low-priority understaffing, with a correct capacity explanation.
   - `week_hand_made_broken.json`: an anonymised copy of the manager's 07–12/12 week. The checker must flag the 6-day weeks and the under-11h rest.
-  - a case with limitations: mornings only, never Saturday, not-with.
+  - `week_limitations.json`: mornings only, never Saturday, not-with, and more.
 - **Done when:**
   - unit tests cover every rule type
   - the examples above produce the expected results
@@ -484,6 +491,8 @@ Tooling: `uv` for Python dependencies, `ruff` + `mypy`, `pre-commit`, and `pnpm`
 3. The **yearly annual-leave allowance** per employee.
 4. The default **peak floor** (≥ 5 people from 08:00 to 21:00?) and whether some people should never get a 6th day.
 5. When to publish: which weekday, and how far ahead.
+6. **Capacity is tight by design.** With all 15 trainers a week has 570 person-hours for 530 needed (the seed curve). One 8h trainer on leave leaves **zero slack**, and two out are 40h short. Does that match his experience? Is he OK with the solver's default trade-off (thin 07:00/22:00 hours first, then 6th days spread across people)?
+7. In the 07–12/12 sheet, a **7h trainer worked 07–15 (8h)** on Thursday. Was that a longer day by agreement, or does the first row mean a later start for that person?
 
 ## 14. Success metrics
 - The manager's planning time drops from hours to under 15 minutes per week (including handling ad hoc changes).

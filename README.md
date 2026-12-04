@@ -5,7 +5,7 @@ Plans a whole month of gym staff shifts automatically, respecting labour rules (
 It's a real tool for one gym manager, and a portfolio project for serverless AWS: CDK, Lambda, SQS, DynamoDB, Cognito, CloudFront, and GitHub Actions with OIDC.
 
 - **Requirements, architecture and phases:** [`PRD.md`](PRD.md)
-- **Status:** Phase 0 (repo and local foundation)
+- **Status:** Phase 1 (solver, rule checker and "who can cover?"; local only). See [`solver/README.md`](solver/README.md).
 
 ## Repository layout
 

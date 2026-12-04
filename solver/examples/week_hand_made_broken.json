@@ -1,0 +1,1072 @@
+{
+  "description": "Anonymised copy of a hand-made week (07-12/12/2026) with fake names. Away days = lent to another branch. e10's leave starts Tuesday because the sheet shows them working Monday. The checker must flag the 6-day weeks, the under-11h rest and the 4-day week.",
+  "input": {
+    "dates": [
+      "2026-12-07",
+      "2026-12-08",
+      "2026-12-09",
+      "2026-12-10",
+      "2026-12-11",
+      "2026-12-12"
+    ],
+    "shiftTypes": [
+      {
+        "id": "m07",
+        "name": "07-15",
+        "start": "07:00",
+        "end": "15:00",
+        "weekdays": [
+          0,
+          1,
+          2,
+          3,
+          4
+        ]
+      },
+      {
+        "id": "m08",
+        "name": "08-16",
+        "start": "08:00",
+        "end": "16:00",
+        "weekdays": [
+          0,
+          1,
+          2,
+          3,
+          4
+        ]
+      },
+      {
+        "id": "b13",
+        "name": "13-21",
+        "start": "13:00",
+        "end": "21:00",
+        "weekdays": [
+          0,
+          1,
+          2,
+          3,
+          4
+        ]
+      },
+      {
+        "id": "n15",
+        "name": "15-23",
+        "start": "15:00",
+        "end": "23:00",
+        "weekdays": [
+          0,
+          1,
+          2,
+          3,
+          4
+        ]
+      },
+      {
+        "id": "sat8",
+        "name": "Sat 10-18",
+        "start": "10:00",
+        "end": "18:00",
+        "weekdays": [
+          5
+        ]
+      },
+      {
+        "id": "m08s",
+        "name": "08-15",
+        "start": "08:00",
+        "end": "15:00",
+        "weekdays": [
+          0,
+          1,
+          2,
+          3,
+          4
+        ]
+      },
+      {
+        "id": "b14",
+        "name": "14-21",
+        "start": "14:00",
+        "end": "21:00",
+        "weekdays": [
+          0,
+          1,
+          2,
+          3,
+          4
+        ]
+      },
+      {
+        "id": "n16",
+        "name": "16-23",
+        "start": "16:00",
+        "end": "23:00",
+        "weekdays": [
+          0,
+          1,
+          2,
+          3,
+          4
+        ]
+      },
+      {
+        "id": "n16s",
+        "name": "16-22",
+        "start": "16:00",
+        "end": "22:00",
+        "weekdays": [
+          0,
+          1,
+          2,
+          3,
+          4
+        ]
+      },
+      {
+        "id": "n17",
+        "name": "17-23",
+        "start": "17:00",
+        "end": "23:00",
+        "weekdays": [
+          0,
+          1,
+          2,
+          3,
+          4
+        ]
+      }
+    ],
+    "staffingCurve": {
+      "0": [
+        {
+          "hour": 7,
+          "minStaff": 3,
+          "priority": "low"
+        },
+        {
+          "hour": 8,
+          "minStaff": 6
+        },
+        {
+          "hour": 9,
+          "minStaff": 6
+        },
+        {
+          "hour": 10,
+          "minStaff": 6
+        },
+        {
+          "hour": 11,
+          "minStaff": 6
+        },
+        {
+          "hour": 12,
+          "minStaff": 6
+        },
+        {
+          "hour": 13,
+          "minStaff": 6
+        },
+        {
+          "hour": 14,
+          "minStaff": 6
+        },
+        {
+          "hour": 15,
+          "minStaff": 7,
+          "priority": "peak"
+        },
+        {
+          "hour": 16,
+          "minStaff": 7,
+          "priority": "peak"
+        },
+        {
+          "hour": 17,
+          "minStaff": 7,
+          "priority": "peak"
+        },
+        {
+          "hour": 18,
+          "minStaff": 7,
+          "priority": "peak"
+        },
+        {
+          "hour": 19,
+          "minStaff": 7,
+          "priority": "peak"
+        },
+        {
+          "hour": 20,
+          "minStaff": 7,
+          "priority": "peak"
+        },
+        {
+          "hour": 21,
+          "minStaff": 6
+        },
+        {
+          "hour": 22,
+          "minStaff": 5,
+          "priority": "low"
+        }
+      ],
+      "1": [
+        {
+          "hour": 7,
+          "minStaff": 3,
+          "priority": "low"
+        },
+        {
+          "hour": 8,
+          "minStaff": 6
+        },
+        {
+          "hour": 9,
+          "minStaff": 6
+        },
+        {
+          "hour": 10,
+          "minStaff": 6
+        },
+        {
+          "hour": 11,
+          "minStaff": 6
+        },
+        {
+          "hour": 12,
+          "minStaff": 6
+        },
+        {
+          "hour": 13,
+          "minStaff": 6
+        },
+        {
+          "hour": 14,
+          "minStaff": 6
+        },
+        {
+          "hour": 15,
+          "minStaff": 7,
+          "priority": "peak"
+        },
+        {
+          "hour": 16,
+          "minStaff": 7,
+          "priority": "peak"
+        },
+        {
+          "hour": 17,
+          "minStaff": 7,
+          "priority": "peak"
+        },
+        {
+          "hour": 18,
+          "minStaff": 7,
+          "priority": "peak"
+        },
+        {
+          "hour": 19,
+          "minStaff": 7,
+          "priority": "peak"
+        },
+        {
+          "hour": 20,
+          "minStaff": 7,
+          "priority": "peak"
+        },
+        {
+          "hour": 21,
+          "minStaff": 6
+        },
+        {
+          "hour": 22,
+          "minStaff": 5,
+          "priority": "low"
+        }
+      ],
+      "2": [
+        {
+          "hour": 7,
+          "minStaff": 3,
+          "priority": "low"
+        },
+        {
+          "hour": 8,
+          "minStaff": 6
+        },
+        {
+          "hour": 9,
+          "minStaff": 6
+        },
+        {
+          "hour": 10,
+          "minStaff": 6
+        },
+        {
+          "hour": 11,
+          "minStaff": 6
+        },
+        {
+          "hour": 12,
+          "minStaff": 6
+        },
+        {
+          "hour": 13,
+          "minStaff": 6
+        },
+        {
+          "hour": 14,
+          "minStaff": 6
+        },
+        {
+          "hour": 15,
+          "minStaff": 7,
+          "priority": "peak"
+        },
+        {
+          "hour": 16,
+          "minStaff": 7,
+          "priority": "peak"
+        },
+        {
+          "hour": 17,
+          "minStaff": 7,
+          "priority": "peak"
+        },
+        {
+          "hour": 18,
+          "minStaff": 7,
+          "priority": "peak"
+        },
+        {
+          "hour": 19,
+          "minStaff": 7,
+          "priority": "peak"
+        },
+        {
+          "hour": 20,
+          "minStaff": 7,
+          "priority": "peak"
+        },
+        {
+          "hour": 21,
+          "minStaff": 6
+        },
+        {
+          "hour": 22,
+          "minStaff": 5,
+          "priority": "low"
+        }
+      ],
+      "3": [
+        {
+          "hour": 7,
+          "minStaff": 3,
+          "priority": "low"
+        },
+        {
+          "hour": 8,
+          "minStaff": 6
+        },
+        {
+          "hour": 9,
+          "minStaff": 6
+        },
+        {
+          "hour": 10,
+          "minStaff": 6
+        },
+        {
+          "hour": 11,
+          "minStaff": 6
+        },
+        {
+          "hour": 12,
+          "minStaff": 6
+        },
+        {
+          "hour": 13,
+          "minStaff": 6
+        },
+        {
+          "hour": 14,
+          "minStaff": 6
+        },
+        {
+          "hour": 15,
+          "minStaff": 7,
+          "priority": "peak"
+        },
+        {
+          "hour": 16,
+          "minStaff": 7,
+          "priority": "peak"
+        },
+        {
+          "hour": 17,
+          "minStaff": 7,
+          "priority": "peak"
+        },
+        {
+          "hour": 18,
+          "minStaff": 7,
+          "priority": "peak"
+        },
+        {
+          "hour": 19,
+          "minStaff": 7,
+          "priority": "peak"
+        },
+        {
+          "hour": 20,
+          "minStaff": 7,
+          "priority": "peak"
+        },
+        {
+          "hour": 21,
+          "minStaff": 6
+        },
+        {
+          "hour": 22,
+          "minStaff": 5,
+          "priority": "low"
+        }
+      ],
+      "4": [
+        {
+          "hour": 7,
+          "minStaff": 3,
+          "priority": "low"
+        },
+        {
+          "hour": 8,
+          "minStaff": 6
+        },
+        {
+          "hour": 9,
+          "minStaff": 6
+        },
+        {
+          "hour": 10,
+          "minStaff": 6
+        },
+        {
+          "hour": 11,
+          "minStaff": 6
+        },
+        {
+          "hour": 12,
+          "minStaff": 6
+        },
+        {
+          "hour": 13,
+          "minStaff": 6
+        },
+        {
+          "hour": 14,
+          "minStaff": 6
+        },
+        {
+          "hour": 15,
+          "minStaff": 7,
+          "priority": "peak"
+        },
+        {
+          "hour": 16,
+          "minStaff": 7,
+          "priority": "peak"
+        },
+        {
+          "hour": 17,
+          "minStaff": 7,
+          "priority": "peak"
+        },
+        {
+          "hour": 18,
+          "minStaff": 7,
+          "priority": "peak"
+        },
+        {
+          "hour": 19,
+          "minStaff": 7,
+          "priority": "peak"
+        },
+        {
+          "hour": 20,
+          "minStaff": 7,
+          "priority": "peak"
+        },
+        {
+          "hour": 21,
+          "minStaff": 6
+        },
+        {
+          "hour": 22,
+          "minStaff": 5,
+          "priority": "low"
+        }
+      ],
+      "5": [
+        {
+          "hour": 10,
+          "minStaff": 5
+        },
+        {
+          "hour": 11,
+          "minStaff": 5
+        },
+        {
+          "hour": 12,
+          "minStaff": 5
+        },
+        {
+          "hour": 13,
+          "minStaff": 5
+        },
+        {
+          "hour": 14,
+          "minStaff": 5
+        },
+        {
+          "hour": 15,
+          "minStaff": 5
+        },
+        {
+          "hour": 16,
+          "minStaff": 5
+        },
+        {
+          "hour": 17,
+          "minStaff": 5
+        }
+      ]
+    },
+    "employees": [
+      {
+        "id": "e01",
+        "name": "Manos",
+        "contractHours": 8,
+        "tags": [
+          "manager",
+          "senior"
+        ]
+      },
+      {
+        "id": "e02",
+        "name": "Daphne",
+        "contractHours": 8,
+        "tags": [
+          "senior"
+        ]
+      },
+      {
+        "id": "e03",
+        "name": "Fotis",
+        "contractHours": 8
+      },
+      {
+        "id": "e04",
+        "name": "Giorgos",
+        "contractHours": 8
+      },
+      {
+        "id": "e05",
+        "name": "Ioanna",
+        "contractHours": 8,
+        "tags": [
+          "senior"
+        ]
+      },
+      {
+        "id": "e06",
+        "name": "Kostas",
+        "contractHours": 8
+      },
+      {
+        "id": "e07",
+        "name": "Nefeli",
+        "contractHours": 8
+      },
+      {
+        "id": "e08",
+        "name": "Orestis",
+        "contractHours": 8
+      },
+      {
+        "id": "e09",
+        "name": "Petros",
+        "contractHours": 8
+      },
+      {
+        "id": "e10",
+        "name": "Alexis",
+        "contractHours": 8
+      },
+      {
+        "id": "e11",
+        "name": "Eleni",
+        "contractHours": 8
+      },
+      {
+        "id": "e12",
+        "name": "Lena",
+        "contractHours": 7
+      },
+      {
+        "id": "e13",
+        "name": "Rena",
+        "contractHours": 7
+      },
+      {
+        "id": "e14",
+        "name": "Stelios",
+        "contractHours": 6
+      },
+      {
+        "id": "e15",
+        "name": "Thalia",
+        "contractHours": 6
+      }
+    ],
+    "leave": [
+      {
+        "employeeId": "e10",
+        "start": "2026-12-08",
+        "end": "2026-12-12"
+      }
+    ],
+    "rules": [
+      {
+        "id": "away-e05",
+        "type": "UNAVAILABLE_DATE",
+        "employeeId": "e05",
+        "params": {
+          "away": true
+        },
+        "from": "2026-12-07",
+        "to": "2026-12-10"
+      },
+      {
+        "id": "away-e11",
+        "type": "UNAVAILABLE_DATE",
+        "employeeId": "e11",
+        "params": {
+          "away": true
+        },
+        "from": "2026-12-11"
+      }
+    ]
+  },
+  "plan": [
+    {
+      "date": "2026-12-07",
+      "employeeId": "e01",
+      "start": "15:00",
+      "end": "23:00"
+    },
+    {
+      "date": "2026-12-07",
+      "employeeId": "e02",
+      "start": "08:00",
+      "end": "16:00"
+    },
+    {
+      "date": "2026-12-07",
+      "employeeId": "e03",
+      "start": "07:00",
+      "end": "15:00"
+    },
+    {
+      "date": "2026-12-07",
+      "employeeId": "e04",
+      "start": "07:00",
+      "end": "15:00"
+    },
+    {
+      "date": "2026-12-07",
+      "employeeId": "e06",
+      "start": "13:00",
+      "end": "21:00"
+    },
+    {
+      "date": "2026-12-07",
+      "employeeId": "e08",
+      "start": "07:00",
+      "end": "15:00"
+    },
+    {
+      "date": "2026-12-07",
+      "employeeId": "e09",
+      "start": "15:00",
+      "end": "23:00"
+    },
+    {
+      "date": "2026-12-07",
+      "employeeId": "e10",
+      "start": "15:00",
+      "end": "23:00"
+    },
+    {
+      "date": "2026-12-07",
+      "employeeId": "e11",
+      "start": "08:00",
+      "end": "16:00"
+    },
+    {
+      "date": "2026-12-07",
+      "employeeId": "e12",
+      "start": "16:00",
+      "end": "23:00"
+    },
+    {
+      "date": "2026-12-07",
+      "employeeId": "e13",
+      "start": "08:00",
+      "end": "15:00"
+    },
+    {
+      "date": "2026-12-07",
+      "employeeId": "e14",
+      "start": "16:00",
+      "end": "22:00"
+    },
+    {
+      "date": "2026-12-07",
+      "employeeId": "e15",
+      "start": "17:00",
+      "end": "23:00"
+    },
+    {
+      "date": "2026-12-08",
+      "employeeId": "e01",
+      "start": "15:00",
+      "end": "23:00"
+    },
+    {
+      "date": "2026-12-08",
+      "employeeId": "e02",
+      "start": "07:00",
+      "end": "15:00"
+    },
+    {
+      "date": "2026-12-08",
+      "employeeId": "e03",
+      "start": "15:00",
+      "end": "23:00"
+    },
+    {
+      "date": "2026-12-08",
+      "employeeId": "e04",
+      "start": "07:00",
+      "end": "15:00"
+    },
+    {
+      "date": "2026-12-08",
+      "employeeId": "e06",
+      "start": "08:00",
+      "end": "16:00"
+    },
+    {
+      "date": "2026-12-08",
+      "employeeId": "e07",
+      "start": "15:00",
+      "end": "23:00"
+    },
+    {
+      "date": "2026-12-08",
+      "employeeId": "e08",
+      "start": "08:00",
+      "end": "16:00"
+    },
+    {
+      "date": "2026-12-08",
+      "employeeId": "e09",
+      "start": "15:00",
+      "end": "23:00"
+    },
+    {
+      "date": "2026-12-08",
+      "employeeId": "e11",
+      "start": "07:00",
+      "end": "15:00"
+    },
+    {
+      "date": "2026-12-08",
+      "employeeId": "e12",
+      "start": "14:00",
+      "end": "21:00"
+    },
+    {
+      "date": "2026-12-08",
+      "employeeId": "e13",
+      "start": "08:00",
+      "end": "15:00"
+    },
+    {
+      "date": "2026-12-08",
+      "employeeId": "e14",
+      "start": "16:00",
+      "end": "22:00"
+    },
+    {
+      "date": "2026-12-08",
+      "employeeId": "e15",
+      "start": "17:00",
+      "end": "23:00"
+    },
+    {
+      "date": "2026-12-09",
+      "employeeId": "e01",
+      "start": "13:00",
+      "end": "21:00"
+    },
+    {
+      "date": "2026-12-09",
+      "employeeId": "e02",
+      "start": "07:00",
+      "end": "15:00"
+    },
+    {
+      "date": "2026-12-09",
+      "employeeId": "e03",
+      "start": "07:00",
+      "end": "15:00"
+    },
+    {
+      "date": "2026-12-09",
+      "employeeId": "e04",
+      "start": "15:00",
+      "end": "23:00"
+    },
+    {
+      "date": "2026-12-09",
+      "employeeId": "e06",
+      "start": "07:00",
+      "end": "15:00"
+    },
+    {
+      "date": "2026-12-09",
+      "employeeId": "e07",
+      "start": "15:00",
+      "end": "23:00"
+    },
+    {
+      "date": "2026-12-09",
+      "employeeId": "e08",
+      "start": "15:00",
+      "end": "23:00"
+    },
+    {
+      "date": "2026-12-09",
+      "employeeId": "e09",
+      "start": "15:00",
+      "end": "23:00"
+    },
+    {
+      "date": "2026-12-09",
+      "employeeId": "e11",
+      "start": "08:00",
+      "end": "16:00"
+    },
+    {
+      "date": "2026-12-09",
+      "employeeId": "e12",
+      "start": "08:00",
+      "end": "15:00"
+    },
+    {
+      "date": "2026-12-09",
+      "employeeId": "e13",
+      "start": "08:00",
+      "end": "15:00"
+    },
+    {
+      "date": "2026-12-09",
+      "employeeId": "e14",
+      "start": "16:00",
+      "end": "22:00"
+    },
+    {
+      "date": "2026-12-09",
+      "employeeId": "e15",
+      "start": "17:00",
+      "end": "23:00"
+    },
+    {
+      "date": "2026-12-10",
+      "employeeId": "e01",
+      "start": "08:00",
+      "end": "16:00"
+    },
+    {
+      "date": "2026-12-10",
+      "employeeId": "e03",
+      "start": "08:00",
+      "end": "16:00"
+    },
+    {
+      "date": "2026-12-10",
+      "employeeId": "e04",
+      "start": "15:00",
+      "end": "23:00"
+    },
+    {
+      "date": "2026-12-10",
+      "employeeId": "e06",
+      "start": "07:00",
+      "end": "15:00"
+    },
+    {
+      "date": "2026-12-10",
+      "employeeId": "e07",
+      "start": "15:00",
+      "end": "23:00"
+    },
+    {
+      "date": "2026-12-10",
+      "employeeId": "e08",
+      "start": "15:00",
+      "end": "23:00"
+    },
+    {
+      "date": "2026-12-10",
+      "employeeId": "e09",
+      "start": "15:00",
+      "end": "23:00"
+    },
+    {
+      "date": "2026-12-10",
+      "employeeId": "e11",
+      "start": "07:00",
+      "end": "15:00"
+    },
+    {
+      "date": "2026-12-10",
+      "employeeId": "e12",
+      "start": "07:00",
+      "end": "15:00"
+    },
+    {
+      "date": "2026-12-10",
+      "employeeId": "e13",
+      "start": "08:00",
+      "end": "15:00"
+    },
+    {
+      "date": "2026-12-10",
+      "employeeId": "e14",
+      "start": "16:00",
+      "end": "22:00"
+    },
+    {
+      "date": "2026-12-10",
+      "employeeId": "e15",
+      "start": "17:00",
+      "end": "23:00"
+    },
+    {
+      "date": "2026-12-11",
+      "employeeId": "e01",
+      "start": "07:00",
+      "end": "15:00"
+    },
+    {
+      "date": "2026-12-11",
+      "employeeId": "e02",
+      "start": "07:00",
+      "end": "15:00"
+    },
+    {
+      "date": "2026-12-11",
+      "employeeId": "e03",
+      "start": "08:00",
+      "end": "16:00"
+    },
+    {
+      "date": "2026-12-11",
+      "employeeId": "e04",
+      "start": "15:00",
+      "end": "23:00"
+    },
+    {
+      "date": "2026-12-11",
+      "employeeId": "e06",
+      "start": "07:00",
+      "end": "15:00"
+    },
+    {
+      "date": "2026-12-11",
+      "employeeId": "e07",
+      "start": "15:00",
+      "end": "23:00"
+    },
+    {
+      "date": "2026-12-11",
+      "employeeId": "e08",
+      "start": "15:00",
+      "end": "23:00"
+    },
+    {
+      "date": "2026-12-11",
+      "employeeId": "e09",
+      "start": "15:00",
+      "end": "23:00"
+    },
+    {
+      "date": "2026-12-11",
+      "employeeId": "e12",
+      "start": "08:00",
+      "end": "15:00"
+    },
+    {
+      "date": "2026-12-11",
+      "employeeId": "e13",
+      "start": "08:00",
+      "end": "15:00"
+    },
+    {
+      "date": "2026-12-11",
+      "employeeId": "e14",
+      "start": "16:00",
+      "end": "22:00"
+    },
+    {
+      "date": "2026-12-11",
+      "employeeId": "e15",
+      "start": "17:00",
+      "end": "23:00"
+    },
+    {
+      "date": "2026-12-12",
+      "employeeId": "e02",
+      "start": "10:00",
+      "end": "18:00"
+    },
+    {
+      "date": "2026-12-12",
+      "employeeId": "e03",
+      "start": "10:00",
+      "end": "18:00"
+    },
+    {
+      "date": "2026-12-12",
+      "employeeId": "e05",
+      "start": "10:00",
+      "end": "18:00"
+    },
+    {
+      "date": "2026-12-12",
+      "employeeId": "e11",
+      "start": "10:00",
+      "end": "18:00"
+    },
+    {
+      "date": "2026-12-12",
+      "employeeId": "e13",
+      "start": "10:00",
+      "end": "17:00"
+    }
+  ]
+}

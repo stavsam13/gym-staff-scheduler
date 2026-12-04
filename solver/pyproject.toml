@@ -3,12 +3,12 @@ name = "scheduler-solver"
 version = "0.1.0"
 description = "Pure-Python scheduling solver (OR-Tools CP-SAT) and rule checker. No AWS dependencies."
 requires-python = ">=3.12,<3.13"
-dependencies = []
+dependencies = ["pydantic>=2.9"]
 
 [project.optional-dependencies]
 # The CP-SAT model needs OR-Tools; the rule checker and "who can cover?" do not.
 # The API Lambda installs the package without this extra (PRD §8.1, D22).
-cpsat = []
+cpsat = ["ortools>=9.11"]
 
 [build-system]
 requires = ["hatchling"]

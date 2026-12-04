@@ -1,0 +1,166 @@
+"""End to end against moto: generate -> solve -> cover -> edit -> publish -> CSV -> re-plan."""
+
+from __future__ import annotations
+
+import csv
+import io
+import json
+from typing import Any, cast
+
+import pytest
+from aws_lambda_powertools.utilities.typing import LambdaContext
+from backend_testkit import Env, LambdaContextStub
+from scheduler_backend import worker
+from scheduler_backend.seed import main as seed_main
+from scheduler_solver.samples import STAFF
+
+STAFF_NAMES = [(i, n) for i, n, _, _ in STAFF]
+MONTH = "2027-02"  # Mon 1 Feb - Sat 27 Feb 2027
+
+
+def run_queued_jobs(env: Env) -> list[dict[str, Any]]:
+    """What the SQS trigger does: hand each message to the solver Lambda."""
+    ids = env.queued_job_ids()
+    assert ids, "no job was queued"
+    event = {"Records": [{"body": json.dumps({"jobId": i})} for i in ids]}
+    worker._repo = env.repo
+    context = cast(LambdaContext, LambdaContextStub())
+    assert worker.handler(event, context) == {"batchItemFailures": []}
+    return [env.client.get(f"/jobs/{i}").json for i in ids]
+
+
+@pytest.fixture
+def staffed(env: Env, capsys: pytest.CaptureFixture[str]) -> Env:
+    assert seed_main(["--table", env.repo.table, "--demo-staff"]) == 0
+    assert "Added 15 fake trainers." in capsys.readouterr().out
+    settings = env.client.get("/settings").json
+    env.client.put("/settings", {**settings, "timeLimitSeconds": 8})
+    return env
+
+
+def test_generate_without_staff_fails_cleanly(env: Env) -> None:
+    assert env.client.post(f"/plans/{MONTH}/generate").status == 202
+    [job] = run_queued_jobs(env)
+    assert job["status"] == "failed"
+    assert "add at least one active employee" in job["error"]
+
+
+def test_monthly_cycle(staffed: Env) -> None:
+    c = staffed.client
+    c.post("/leave", {"employeeId": "e15", "start": "2027-02-08", "end": "2027-02-13"})
+
+    accepted = c.post(f"/plans/{MONTH}/generate")
+    assert accepted.status == 202
+    assert accepted.json["status"] == "queued"
+    [job] = run_queued_jobs(staffed)
+    assert job["status"] == "succeeded", job
+    assert job["planVersion"] == 1
+
+    plan = c.get(f"/plans/{MONTH}/v/1").json
+    assert plan["source"] == "generate"
+    assert len(plan["dates"]) == 24
+    assert plan["result"]["status"] in ("optimal", "feasible")
+    assert not [
+        a
+        for a in plan["assignments"]
+        if a["employeeId"] == "e15" and "2027-02-08" <= a["date"] <= "2027-02-13"
+    ]
+    assert c.post(f"/plans/{MONTH}/v/1/validate").json["hard"] == []
+
+    # Sick call on Wednesday 3/2: who can cover the first morning shift?
+    wed = next(a for a in plan["assignments"] if a["date"] == "2027-02-03")
+    sick = wed["employeeId"]
+    cover = c.post(
+        f"/plans/{MONTH}/v/1/cover",
+        {"date": "2027-02-03", "employeeId": sick, "markUnavailable": True},
+    ).json
+    assert (cover["start"], cover["end"]) == (wed["start"], wed["end"])
+    best = cover["candidates"][0]
+    assert best["status"] in ("ok", "cost")
+
+    # Apply the best candidate as a manual edit -> v2
+    edited = [
+        a
+        for a in plan["assignments"]
+        if not (a["date"] == "2027-02-03" and a["employeeId"] in {sick, best["employeeId"]})
+    ] + [ch for ch in best["changes"] if ch["employeeId"] != sick]
+    v2 = c.put(f"/plans/{MONTH}/v/1", {"assignments": edited})
+    assert v2.status == 201
+    assert v2.json["version"] == 2
+    assert v2.json["source"] == "edit"
+    assert c.put(f"/plans/{MONTH}/v/1", {"assignments": edited}).status == 409  # stale base
+
+    diff = c.get(f"/plans/{MONTH}/v/2/diff?from=1").json
+    who = {(ch["employeeId"], ch["date"]) for ch in diff["changes"]}
+    assert (sick, "2027-02-03") in who
+    assert (best["employeeId"], "2027-02-03") in who
+
+    # Publish week 1, then republish after another edit: changes are listed
+    pub = c.post(f"/plans/{MONTH}/v/2/weeks/2027-02-01/publish")
+    assert pub.status == 201
+    assert pub.json["version"] == 1
+    assert pub.json["changesSincePrevious"] == []
+    assert c.post(f"/plans/{MONTH}/v/2/weeks/2027-02-02/publish").status == 422
+
+    # Take one Friday shift away: that person drops to 4 days
+    dropped = next(a for a in edited if a["date"] == "2027-02-05")
+    who_off, name_off = dropped["employeeId"], dict(STAFF_NAMES)[dropped["employeeId"]]
+    v3 = c.put(f"/plans/{MONTH}/v/2", {"assignments": [a for a in edited if a is not dropped]})
+    pub2 = c.post(f"/plans/{MONTH}/v/{v3.json['version']}/weeks/2027-02-01/publish").json
+    assert pub2["version"] == 2
+    assert [(ch["employeeId"], ch["after"]) for ch in pub2["changesSincePrevious"]] == [
+        (who_off, None)
+    ]
+    under = [v for v in v3.json["result"]["violations"] if v["code"] == "UNDER_DAYS"]
+    assert who_off in {v["employeeId"] for v in under}  # flagged, not blocked
+
+    export = c.get("/publications/2027-02-01/v/2/export.csv")
+    assert export.status == 200
+    assert export.headers["Content-Type"].startswith("text/csv")
+    rows = list(csv.DictReader(io.StringIO(export.body)))
+    assert len(rows) == 15 * 6
+    friday = next(r for r in rows if r["employee"] == name_off and r["date"] == "2027-02-05")
+    assert friday["shift"] == "off"
+    assert len(c.get("/publications?weekStart=2027-02-01").json) == 2
+
+    # Re-plan from 10/2 on top of v3: week 1 is published and stays exactly as it is
+    v3_plan = v3.json
+    assert (
+        c.post(f"/plans/{MONTH}/replan", {"baseVersion": 3, "fromDate": "2027-03-10"}).status == 422
+    )
+    assert (
+        c.post(f"/plans/{MONTH}/replan", {"baseVersion": 3, "fromDate": "2027-02-10"}).status == 202
+    )
+    [job] = run_queued_jobs(staffed)
+    assert job["status"] == "succeeded", job
+    v4 = c.get(f"/plans/{MONTH}/v/4").json
+    assert v4["source"] == "replan"
+    assert v4["basedOn"] == 3
+
+    def before(p: dict[str, Any], day: str) -> set[tuple[str, str, str, str]]:
+        return {
+            (a["employeeId"], a["date"], a["start"], a["end"])
+            for a in p["assignments"]
+            if a["date"] < day
+        }
+
+    assert before(v4, "2027-02-10") == before(v3_plan, "2027-02-10")
+    index = c.get(f"/plans/{MONTH}").json
+    assert index["head"] == 4
+    assert [v["source"] for v in index["versions"]] == ["generate", "edit", "edit", "replan"]
+
+
+def test_next_month_uses_history(staffed: Env) -> None:
+    c = staffed.client
+    c.post("/plans/2027-02/generate")
+    run_queued_jobs(staffed)
+    c.post("/plans/2027-03/generate")
+    [job] = run_queued_jobs(staffed)
+    assert job["status"] == "succeeded", job
+    feb = c.get("/plans/2027-02/v/1").json["assignments"]
+    mar = c.get("/plans/2027-03/v/1").json["assignments"]
+    # 11h rest across the month boundary: Sat 27/2 ends by 18:00, so no conflict is
+    # possible; check that March starts Monday 1/3 and validates clean with history
+    assert min(a["date"] for a in mar) == "2027-03-01"
+    assert feb
+    assert c.post("/plans/2027-03/v/1/validate").json["hard"] == []

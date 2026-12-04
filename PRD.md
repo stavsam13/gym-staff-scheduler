@@ -47,9 +47,10 @@ v1 has **exactly one user account**. Self sign-up is disabled. The manager is an
    - **"Who can cover?"** gives instant, ranked suggestions for one slot
    - **re-plan from a date** with minimal changes, and a diff of what moved
 5. Track leave: a calendar plus a yearly balance per person.
-6. **Publish week by week.** Share a roster image or PDF (WhatsApp-friendly). CSV export.
-7. Run on AWS within the free tier, or a few €/month at most.
-8. Use production-style engineering: IaC, CI/CD, tests, least-privilege IAM, monitoring.
+6. **One-time setup in about 15 minutes:** a wizard with pre-seeded defaults, quick-add, and optional import from his existing Excel sheet.
+7. **Publish week by week.** Share a roster image or PDF (WhatsApp-friendly). CSV export.
+8. Run on AWS within the free tier, or a few €/month at most.
+9. Use production-style engineering: IaC, CI/CD, tests, least-privilege IAM, monitoring.
 
 ### Non-goals (v1)
 - Staff-facing accounts or a mobile app
@@ -208,6 +209,35 @@ On the phone the manager can:
 
 Full month planning is designed for the laptop. On the phone it works, but it's a secondary layout.
 
+### 6.9 First-run setup and Excel import
+The manager describes his **staff**, never the schedule: the app produces the schedule. Setup happens **once**, takes about 10–15 minutes, and is guided by a wizard shown while there are no employees.
+
+| Step | What the manager does | Defaults |
+|---|---|---|
+| 1. Gym setup | Reviews opening hours, shift types, the staffing curve and global rules | All pre-seeded (FR-4 to FR-6, §6.3) |
+| 2. Add trainers | **Either** a quick-add table (name + hours/day per row; pasting a list of names fills the rows) **or** Excel import (FR-31) | 5 days/week, no limitations, allowance blank |
+| 3. Limitations | Only for trainers who have any | none |
+| 4. Leave | Only for current or known upcoming leave | none |
+| 5. Generate | Generates the first planning month | — |
+
+Every step can be skipped and revisited later. The wizard ends on the month view.
+
+- FR-30: **Bulk quick-add:** the trainers table accepts many rows at once. Only name and contract hours are required.
+- FR-31: **Import from Excel** (optional, setup and Employees page). The manager uploads one of his existing weekly sheets in the current layout:
+  - one block per weekday, with the date in the header
+  - hourly rows from 07:00 to 23:00
+  - names in the cells
+  - ΑΔΕΙΑ and ΡΕΠΟ notes in the side column
+
+  The importer then shows a **preview** before anything is saved:
+  1. **Trainers detected:** names, plus hours/day inferred from their usual shift length. The manager can fix a name or hours before confirming. Names already in the system are matched, not duplicated.
+  2. **The week as history:** imported as a read-only past week, so the first generated month respects the 11h rest and consecutive days after it.
+  3. **Leave found:** ΑΔΕΙΑ entries become proposed leave records.
+  4. **Suggested limitations:** patterns the importer notices, for example "Employee X only worked 17–23 this week: add 'nights only'?" Each one is off by default and the manager ticks the ones he wants. One week is weak evidence, so the UI says so.
+  5. **Warnings:** problems the checker found in the imported week (6-day weeks, under-11h rest). They are information only.
+- FR-32: Excel import is **best effort**. Cells the importer can't read are listed in the preview as "skipped", never silently dropped. Other layouts are out of scope.
+- FR-33: **Privacy:** the uploaded file is parsed in memory by the API Lambda and **never stored**: not in S3, not in DynamoDB, not in logs. Only the records the manager confirms are saved. Test fixtures for the importer are **synthetic** spreadsheets with fake names, built in the same layout.
+
 ## 7. Non-functional requirements
 
 - **Security:**
@@ -287,6 +317,9 @@ A plan for 15 employees × about 26 days is a few hundred small assignments, wel
 ### 8.4 API (all routes require a JWT)
 ```
 GET/PUT            /settings
+POST               /setup/import/excel      body: .xlsx (≤ 1 MB)  → preview { employees, historyWeek, leave, suggestedRules, warnings, skipped }  (nothing saved)
+POST               /setup/import/commit     body: confirmed subset of the preview → created records
+POST               /employees/bulk          body: [{ name, contractHours }]
 GET/POST           /employees               GET/PUT/DELETE /employees/{id}
 GET                /employees/{id}/leave-balance?year=YYYY
 GET/POST           /shift-types             GET/PUT/DELETE /shift-types/{id}
@@ -430,7 +463,8 @@ Tooling: `uv` for Python dependencies, `ruff` + `mypy`, `pre-commit`, and `pnpm`
   - **Month view** and **Week view** (§6.7)
 - Generate and re-plan with job polling and a diff display. "Who can cover?" panel. Live validation warnings, lock/unlock, publish week with a "changed since last share" view. Roster PNG, print and CSV.
 - Phone layout for the §6.8 workflow.
-- **Done when:** the manager can do a full monthly cycle in the browser without the API docs: plan the month, publish week 1, handle a sick call via "who can cover?", and republish.
+- **First-run setup wizard** (§6.9) with bulk quick-add and **Import from Excel**: upload, preview, confirm. The importer is a pure-Python module in `backend/` (openpyxl), unit-tested against synthetic sheets, including one that mirrors the "broken" week.
+- **Done when:** starting from an empty account, the manager can set up the gym with the wizard (manually or from his Excel) in about 15 minutes, and can do a full monthly cycle in the browser without the API docs: plan the month, publish week 1, handle a sick call via "who can cover?", and republish.
 
 ### Phase 4: Production hardening
 - GitHub Actions deploy on `main` via OIDC. Separate `dev` and `prod` stages (CDK context).
@@ -481,3 +515,5 @@ Tooling: `uv` for Python dependencies, `ruff` + `mypy`, `pre-commit`, and `pnpm`
 | D20 | Laptop-first for planning. The iPhone covers quick actions (cover, leave, publish, share). |
 | D21 | A planning month means the Mon–Sat weeks whose Monday falls in that month, so weeks are never split. (Chosen by Claude as a default; can be revisited.) |
 | D22 | A shared pure-Python rule checker (no OR-Tools) powers validation and "who can cover?". The SQS async solve is kept on purpose. |
+| D23 | Setup is a one-time wizard (§6.9). The manager describes staff, never the schedule. All gym-level settings come pre-seeded. |
+| D24 | Excel import of one existing weekly sheet is in v1 (Phase 3): it creates trainers, imports the week as history, proposes leave and suggested limitations, and goes through a preview before anything is saved. The file is never stored. |

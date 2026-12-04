@@ -15,6 +15,10 @@ The frontend stack (S3 + CloudFront) comes with the UI in Phase 3.
 
 ## Prerequisites
 
+New to AWS? Follow [docs/aws-setup.md](../docs/aws-setup.md) first: it walks through the
+account, sign-in, tools, deploy, demo and tear-down step by step.
+
+
 - An AWS account you own, with the AWS CLI signed in (for example `aws sso login`, or
   short-lived credentials from IAM Identity Center). Never put access keys in the repo.
 - Docker running (the solver image is built locally and pushed to ECR by CDK).

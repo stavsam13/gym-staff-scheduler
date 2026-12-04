@@ -314,6 +314,14 @@ There's a single table `Scheduler` with a generic PK/SK and a `gymId` prefix, so
 
 A plan for 15 employees × about 26 days is a few hundred small assignments, well under DynamoDB's 400 KB item limit. Claude Code may refine this design (for example, by adding GSIs) but must document changes here.
 
+**As implemented (Phase 2):**
+- Each item stores its record in one `doc` attribute: the same camelCase JSON the API returns, validated by the shared Pydantic models. This avoids float↔Decimal conversions and keeps one schema for API, storage and solver. Only keys and a few control attributes (`version` on PlanHead, `info` on plan versions, `expiresAt`) are separate attributes.
+- Version numbers in sort keys are zero-padded (`PLAN#2027-02#v0003`, `PUB#2027-02-01#v0002`) so they sort correctly.
+- A new plan version and the PlanHead update are written in one transaction, conditional on the expected head version (optimistic locking). A stale manual edit gets `409`.
+- Job items expire after 90 days (TTL on `expiresAt`).
+- No GSIs are needed: every access is by the gym's partition key and a sort-key prefix.
+
+
 ### 8.4 API (all routes require a JWT)
 ```
 GET/PUT            /settings

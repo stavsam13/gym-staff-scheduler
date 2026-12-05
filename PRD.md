@@ -118,7 +118,7 @@ v1 has **exactly one user account**. Self sign-up is disabled. The manager is an
 - FR-8: An assignment stores its own start and end times. Editing a shift type or the curve never changes existing plans or publications.
 
 ### 6.3 Limitations (rules)
-Each rule has a type, parameters, an optional date range, and a **Hard / Preference** toggle. Preferences also have a weight. Rules are **data, not code**: adding a rule instance needs no deployment. Adding a new rule **type** is a code change in the solver plus a schema change.
+Each rule has a type, parameters, an optional date range, and a **Hard / Preference** toggle. Any rule can be narrowed to some weekdays with the `onWeekdays` parameter (for example "no mornings on Tuesdays"). Rules made from change requests carry `request: true` (FR-22b). Preferences also have a weight. Rules are **data, not code**: adding a rule instance needs no deployment. Adding a new rule **type** is a code change in the solver plus a schema change.
 
 **Per trainer** (none pre-filled; the manager adds them as needed):
 
@@ -185,6 +185,12 @@ Each rule has a type, parameters, an optional date range, and a **Hard / Prefere
   - **every week not planned yet** (the whole month the first time).
 
   Either way he can **start from last week**: the solver prefers the same shift on the same weekday as the week before (a soft preference, `templateChange`, below every hard rule and the coverage targets), and the result says how many days differ. **Copy last week** does the same with no solver: last week's shifts become unsaved edits, minus days that no longer fit (leave, away, closed days, a changed contract), and are checked live like any edit. A week with no shifts shows as "not planned yet": it raises no warnings and no shortfalls.
+- FR-22b: **Change requests.** After a week is planned, trainers ask for changes ("Kostas can't do Tuesday morning", "Maria needs Friday off"). The manager adds each one from the Week page, or from a cell of the grid, by picking **who**, **which day** and **what**:
+  - needs the day off
+  - no morning shift / no night shift
+  - works a set shift (always a "must", one day only)
+
+  Each one is **Must** (a hard rule) or **If possible** (a preference with weight 100, so it outweighs keeping about ten shifts as they were but never an hour below the minimum). It applies to **this day only**, or to **that weekday every week**. A request is stored as a limitation with `request: true`: one date is `from`/`to` (or a pinned shift), every week is the `onWeekdays` parameter (or `NEVER_WEEKDAY` for a day off). So the planner, the checker and "who can cover?" all respect it. The page shows each request as met or not met in the current plan. **Re-plan this week** re-solves only that week with the stability penalty (as few changes as possible), even if it was already published, and the result says how many shifts changed and which requests could not be met. If "must" requests make the week impossible, the error says to make some of them "if possible".
 - FR-23: Any manual edit is validated live against hard rules. Violations are shown as warnings, not blocked: the manager has the final say.
 - FR-24: Lock and unlock individual assignments (pins).
 
@@ -546,3 +552,4 @@ Tooling: `uv` for Python dependencies, `ruff` + `mypy`, `pre-commit`, and `pnpm`
 | D25 | Greek public holidays are computed in the backend (Orthodox Easter for the moveable ones). They are suggestions for date overrides, never automatic closures, and they don't count as annual-leave days. When May 1 falls in Easter week the app flags it, because the government moves it by decision. |
 | D26 | No senior tag and no "a senior every hour" setting: the manager doesn't need it. Trainers have no tags. |
 | D27 | Week-by-week planning (FR-22a) is a first-class way to plan, next to the whole month. The month stays the unit for versions; a week job plans only its week and keeps the rest of the version. |
+| D28 | Change requests (FR-22b) are limitations with a `request` flag, not a separate entity: one mechanism for the planner, the checker and "who can cover?". A week job re-plans a week asked for by name even if it was published; publishing it again lists the changes. |

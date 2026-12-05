@@ -2,7 +2,8 @@
  * A small part of the backend's rule checker, so the mock API can warn while editing.
  * It covers the rules a manual edit breaks most often: working on leave or a closed day,
  * the wrong shift length, two shifts in a day, 11h rest, days in a row and days per week.
- * Limitations (rules) and pair rules are only checked by the real backend.
+ * Of the limitations it checks the per-day ones change requests use (FR-22b): day off,
+ * mornings or nights, a set shift. The others and pair rules only the real backend checks.
  */
 import type {
   Assignment,
@@ -27,7 +28,17 @@ import {
 } from '../lib/roster'
 import { plannedWeeks } from '../lib/lastWeek'
 import { minutesOf } from '../lib/staffing'
+import { breaksRule, requestDays } from '../lib/requests'
+import { describeRule, isHard } from '../lib/rules'
 import type { MockDb } from './db'
+
+const CHECKED = new Set([
+  'UNAVAILABLE_DATE',
+  'NEVER_WEEKDAY',
+  'AVOID_FAMILY',
+  'FAMILY_ONLY',
+  'PINNED_ASSIGNMENT',
+])
 
 const day = (iso: string) => `${WEEKDAYS[weekdayOf(iso)]} ${shortDate(iso)}`
 
@@ -39,7 +50,8 @@ export function fakeCheck(db: MockDb, month: string, assignments: Assignment[]):
     message: string,
     employeeId: string,
     date: string,
-  ) => out.push({ code, severity, message, employeeId, date })
+    ruleId?: string,
+  ) => out.push({ code, severity, message, employeeId, date, ...(ruleId ? { ruleId } : {}) })
   const dates = planningDates(month)
   const staff = db.employees.filter((e) => e.active !== false)
   const settings = db.settings
@@ -65,6 +77,25 @@ export function fakeCheck(db: MockDb, month: string, assignments: Assignment[]):
     if (seen.has(`${e.id} ${a.date}`))
       add('TWO_SHIFTS', 'hard', `${e.name} has two shifts on ${day(a.date)}`, e.id, a.date)
     seen.add(`${e.id} ${a.date}`)
+  }
+
+  const names = new Map(staff.map((e) => [e.id, e.name]))
+  for (const rule of db.rules) {
+    const name = names.get(rule.employeeId)
+    if (!name || !CHECKED.has(rule.type)) continue
+    for (const d of requestDays(rule, dates)) {
+      const a = assignments.find((x) => x.employeeId === rule.employeeId && x.date === d) ?? null
+      if (!breaksRule(rule, d, a)) continue
+      const what = a ? `${a.start}-${a.end}: ` : ''
+      add(
+        rule.type,
+        isHard(rule) ? 'hard' : 'soft',
+        `${name} on ${day(d)} ${what}${describeRule(rule).toLowerCase()}`,
+        rule.employeeId,
+        d,
+        rule.id,
+      )
+    }
   }
 
   for (const e of staff) {

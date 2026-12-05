@@ -48,7 +48,10 @@ export function JobNotices({
 }) {
   const weeks = done?.request?.weeks
   const fresh = plan && done && plan.version === done.planVersion ? plan : undefined
-  const lastWeekNote = fresh?.result?.explanations?.find((e) => e.startsWith('Started from'))
+  const notes = fresh?.result?.explanations ?? []
+  const lastWeekNote = notes.find((e) => e.startsWith('Started from'))
+  const replanNote = notes.find((e) => e.startsWith('Re-planned'))
+  const requestNote = notes.find((e) => /change requests? (is|are) met/.test(e))
   return (
     <>
       {generation.busy && (
@@ -78,9 +81,17 @@ export function JobNotices({
           title={
             done.kind === 'replan'
               ? `Version ${done.planVersion} is ready.`
-              : `${capital(span(weeks, month))} ${(weeks?.length ?? 1) > 1 ? 'are' : 'is'} planned.`
+              : `${capital(span(weeks, month))} ${(weeks?.length ?? 1) > 1 ? 'are' : 'is'} ${replanNote ? 're-planned' : 'planned'}.`
           }
         >
+          {replanNote && (
+            <>
+              {replanNote
+                .replace(/^Re-planned [^:]+: /, '')
+                .replace(/^./, (c) => c.toUpperCase())}{' '}
+            </>
+          )}
+          {requestNote && <>{requestNote} </>}
           {lastWeekNote && <>{lastWeekNote} </>}
           Check the warnings under the grid, then change anything you like.
           {actions && <div className={s.noticeActions}>{actions}</div>}

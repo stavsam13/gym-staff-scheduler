@@ -86,8 +86,15 @@ function days(list: number[]): string {
   return list.map((d) => WEEKDAYS[d]).join(', ')
 }
 
-/** "Mornings only", "Never on Saturday", "Not with Beta"… */
+/** "Mornings only", "Never on Saturday", "Not with Beta", "Mornings only on Tue"… */
 export function describeRule(rule: Rule, nameOf: (id: string) => string = (id) => id): string {
+  const on = rule.params?.onWeekdays as number[] | undefined
+  const text = describeType(rule, nameOf)
+  if (!on?.length) return text
+  return `${text} on ${on.length === 1 ? `${WEEKDAYS_LONG[on[0]]}s` : days(on)}`
+}
+
+function describeType(rule: Rule, nameOf: (id: string) => string): string {
   const p = rule.params ?? {}
   switch (rule.type) {
     case 'FAMILY_ONLY':
@@ -129,6 +136,7 @@ export function describeRule(rule: Rule, nameOf: (id: string) => string = (id) =
 /** "from 01/02", "until 28/02", "01/02–28/02", or '' (the dates of a non-date rule). */
 export function ruleDates(rule: Rule): string {
   if (rule.type === 'UNAVAILABLE_DATE') return ''
+  if (rule.from && rule.to && rule.from === rule.to) return shortDate(rule.from)
   if (rule.from && rule.to) return `${shortDate(rule.from)}–${shortDate(rule.to)}`
   if (rule.from) return `from ${shortDate(rule.from)}`
   if (rule.to) return `until ${shortDate(rule.to)}`

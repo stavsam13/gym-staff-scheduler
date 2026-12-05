@@ -306,3 +306,29 @@ def test_no_solution_is_reported_not_raised() -> None:
     result = solve(tiny([MON], rules=[hard_pair, pin, pin_e1]))
     assert result.status == "no_solution"
     assert "contradict" in result.explanations[0]
+
+
+def test_on_weekdays_limits_a_rule_to_those_weekdays() -> None:
+    # "no mornings on Wednesdays": e0 does the night on Wednesday only
+    no_wed_mornings = rule("AVOID_FAMILY", {"family": "morning", "onWeekdays": [2]}, hard=True)
+    previous = [a("e0", MON), a("e1", MON, "15:00", "23:00")]
+    previous += [a("e0", WED), a("e1", WED, "15:00", "23:00")]
+    result = run(tiny([MON, WED], rules=[no_wed_mornings], previous=previous))
+    assert shifts_of(result.assignments, "e0") == {MON: M, WED: N}
+
+
+def test_a_soft_request_beats_stability() -> None:
+    # e0 asked to avoid the morning "if possible": swapping two shifts is worth it
+    request = rule(
+        "AVOID_FAMILY", {"family": "morning"}, request=True, weight=100, **{"from": MON.isoformat()}
+    )
+    previous = [a("e0", MON), a("e1", MON, "15:00", "23:00")]
+    result = run(tiny([MON], rules=[request], previous=previous))
+    assert shifts_of(result.assignments, "e0") == {MON: N}
+    assert result.changed_assignments == 2
+
+
+@pytest.mark.parametrize("days", [[], [7], ["1"], [True], "1"])
+def test_on_weekdays_is_validated(days: Any) -> None:
+    with pytest.raises(ValueError, match="onWeekdays"):
+        rule("AVOID_FAMILY", {"family": "morning", "onWeekdays": days})

@@ -34,6 +34,7 @@ export function PlanWorkspace({
   onCompare,
   lastWeek,
   onLastWeek,
+  onRequest,
 }: {
   month: string
   caption: string
@@ -49,6 +50,8 @@ export function PlanWorkspace({
    * the week before's. */
   lastWeek?: { monday: string; shifts: Assignment[] | undefined; open: boolean }
   onLastWeek?: (open: boolean) => void
+  /** Add a change request for a person and day (FR-22b). */
+  onRequest?: (cell: { employeeId: string; date: string }) => void
 }) {
   const [cell, setCell] = useState<{ employeeId: string; date: string } | null>(null)
   const [cover, setCover] = useState<CoverQuestion | null>(null)
@@ -91,6 +94,7 @@ export function PlanWorkspace({
         editor={editor}
         onCloseCell={() => setCell(null)}
         onCover={(c) => (setCell(null), setUsed(null), setCover(c))}
+        onRequest={onRequest && ((c) => (setCell(null), onRequest(c)))}
         onSave={async () => {
           const saved = await editor.save()
           if (saved) {

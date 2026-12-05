@@ -47,7 +47,17 @@ def violates(rule: Rule, day: dt.date, shift: Shift) -> bool:
     return False
 
 
+WEEKDAY_NAMES = ("Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun")
+
+
 def describe(rule: Rule) -> str:
+    text = _describe(rule)
+    if days := rule.params.get("onWeekdays"):
+        text += " on " + ", ".join(WEEKDAY_NAMES[d] for d in days)
+    return text
+
+
+def _describe(rule: Rule) -> str:
     p = rule.params
     match rule.type:
         case RuleType.FAMILY_ONLY:

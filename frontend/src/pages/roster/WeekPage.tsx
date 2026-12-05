@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { Link, useSearchParams } from 'react-router'
 import { isoDate, monthName, shortDate } from '../../lib/format'
 import { plannedWeeks } from '../../lib/lastWeek'
@@ -10,6 +10,7 @@ import { latestPublications, versionLine, weekStatus } from './plan'
 import { CopyNotice, JobNotices, type Finished } from './PlanNotices'
 import { PlanPanel } from './PlanPanel'
 import { PlanWorkspace } from './PlanWorkspace'
+import { RequestsPanel, type RequestStart } from './RequestsPanel'
 import { useCopyWeek } from './useCopyWeek'
 import { useGeneration } from './useGeneration'
 import { usePlanEditor } from './usePlanEditor'
@@ -39,10 +40,28 @@ export function WeekPage({ today: fixedToday }: { today?: string }) {
   const [vsLast, setVsLast] = useState<{ week: string; open: boolean } | null>(null)
   const lastOpen = vsLast?.week === week ? vsLast.open : params.get('compare') === 'last'
   const [finished, setFinished] = useState<Finished | null>(null)
+  // "Add a change request" from a cell here or on the Month page (?request=id~date)
+  const [requestStart, setRequestStart] = useState<
+    (RequestStart & { n: number; used?: boolean }) | null
+  >(() => {
+    const [employeeId, date] = (params.get('request') ?? '').split('~')
+    return employeeId && dates.includes(date) ? { employeeId, date, n: 0 } : null
+  })
+  // read when the job ends, so a ref: the callback was made before the click
+  const replanning = useRef(false)
   const generation = useGeneration(month, (job, _base, request) => {
     setFinished({ ...job, month, request })
     if (job.status === 'succeeded' && request?.followLastWeek && request.weeks)
       setVsLast({ week: request.weeks[0], open: true })
+    // after a re-plan for change requests, show what it changed
+    if (job.status === 'succeeded' && replanning.current && request?.baseVersion && request.weeks)
+      setCompare({
+        from: request.baseVersion,
+        to: job.planVersion!,
+        title: 'What the re-plan changed',
+        week: request.weeks[0],
+      })
+    replanning.current = false
   })
   const done = finished?.request?.weeks?.[0] === week ? finished : null
   const selected = dates.includes(params.get('day') ?? '') ? params.get('day') : null
@@ -142,6 +161,38 @@ export function WeekPage({ today: fixedToday }: { today?: string }) {
         />
       )}
 
+      {data && staffed && plan && (
+        <RequestsPanel
+          key={`requests ${week} ${requestStart?.n ?? ''}`}
+          week={week}
+          dates={dates}
+          data={data}
+          assignments={editor.assignments}
+          planned={planned}
+          canReplan={roster.hasPlan && !editor.dirty}
+          replanHint={
+            editor.dirty ? 'Save or discard your changes first, then re-plan.' : undefined
+          }
+          busy={generation.busy}
+          start={
+            requestStart && !requestStart.used && dates.includes(requestStart.date)
+              ? requestStart
+              : null
+          }
+          onDone={() => {
+            // the panel remounts when the plan reloads: don't open the form again
+            setRequestStart((r) => r && { ...r, used: true })
+            if (params.get('request')) go({ request: null })
+          }}
+          onReplan={() => {
+            setFinished(null)
+            setCompare(null)
+            replanning.current = true
+            void generation.generate({ baseVersion: plan.version, weeks: [week] })
+          }}
+        />
+      )}
+
       {data === undefined && <QueryState isPending={!roster.error} error={roster.error} />}
       {data && !staffed && (
         <Notice title="There is no plan for this week yet.">
@@ -165,6 +216,7 @@ export function WeekPage({ today: fixedToday }: { today?: string }) {
             setVsLast({ week, open })
             if (!open && params.get('compare')) go({ compare: null })
           }}
+          onRequest={(c) => setRequestStart((r) => ({ ...c, n: (r?.n ?? 0) + 1 }))}
         />
       )}
     </>

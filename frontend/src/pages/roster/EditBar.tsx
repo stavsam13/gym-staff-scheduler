@@ -21,6 +21,7 @@ function CellEditor({
   editor,
   onClose,
   onCover,
+  onRequest,
 }: {
   employeeId: string
   date: string
@@ -28,6 +29,7 @@ function CellEditor({
   editor: PlanEditor
   onClose: () => void
   onCover?: () => void
+  onRequest?: () => void
 }) {
   const employee = data.employees.find((e) => e.id === employeeId)!
   const shift = editor.assignments.find((a) => a.employeeId === employeeId && a.date === date)
@@ -103,6 +105,11 @@ function CellEditor({
             Who can cover?
           </Button>
         )}
+        {onRequest && (
+          <Button variant="secondary" onClick={onRequest}>
+            Add a change request
+          </Button>
+        )}
         <Button variant="secondary" onClick={onClose}>
           Done
         </Button>
@@ -122,6 +129,7 @@ export function EditBar({
   onCloseCell,
   onSave,
   onCover,
+  onRequest,
 }: {
   cell: { employeeId: string; date: string } | null
   data: RosterData
@@ -130,6 +138,8 @@ export function EditBar({
   onSave: () => void
   /** Open "Who can cover?" for the cell's shift (FR-21). */
   onCover?: (cell: { employeeId: string; date: string }) => void
+  /** Add a change request for the cell's person and day (FR-22b). */
+  onRequest?: (cell: { employeeId: string; date: string }) => void
 }) {
   if (!cell && !editor.dirty && !editor.error) return null
   const problems = (editor.violations ?? []).filter((v) => v.severity === 'hard').length
@@ -145,6 +155,7 @@ export function EditBar({
           editor={editor}
           onClose={onCloseCell}
           onCover={onCover && (() => onCover(cell))}
+          onRequest={onRequest && (() => onRequest(cell))}
         />
       )}
       {editor.dirty && (

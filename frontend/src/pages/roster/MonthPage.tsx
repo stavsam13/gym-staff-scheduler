@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Link, useSearchParams } from 'react-router'
+import { Link, useNavigate, useSearchParams } from 'react-router'
 import type { Publication } from '../../api/types.gen'
 import { isoDate, monthName, shortDate, WEEKDAYS } from '../../lib/format'
 import { plannedWeeks } from '../../lib/lastWeek'
@@ -22,6 +22,7 @@ import s from './roster.module.css'
 export function MonthPage({ today: fixedToday }: { today?: string }) {
   const [today] = useState(() => fixedToday ?? isoDate(new Date()))
   const [params, setParams] = useSearchParams()
+  const navigate = useNavigate()
   const thisMonth = currentWeek(today).slice(0, 7)
   const month = /^\d{4}-\d{2}$/.test(params.get('month') ?? '') ? params.get('month')! : thisMonth
   const dates = planningDates(month)
@@ -188,6 +189,9 @@ export function MonthPage({ today: fixedToday }: { today?: string }) {
           onSelectDay={(day) => go({ day })}
           compare={shownCompare}
           onCompare={(c) => setCompare(c && { ...c, month })}
+          onRequest={(c) =>
+            navigate(`/week?week=${mondayOf(c.date)}&request=${c.employeeId}~${c.date}`)
+          }
         />
       )}
     </>

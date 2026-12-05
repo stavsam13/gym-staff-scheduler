@@ -11,13 +11,16 @@ import datetime as dt
 import io
 from collections.abc import Iterable
 
-from scheduler_solver.checker import WEEKDAY_NAMES, check
+from scheduler_solver.checker import WEEKDAY_NAMES, check, fmt_day
 from scheduler_solver.cover import who_can_cover
+from scheduler_solver.rules import describe
 from scheduler_solver.schema import (
     Assignment,
     DateOverride,
     Leave,
     LeaveType,
+    Rule,
+    RuleType,
     SolveResult,
     SolverInput,
 )
@@ -246,7 +249,14 @@ def solved_weeks(
     checked = check_result(solver_input(repo, month), assignments)
     first = weeks[0]
     span = f"the week of {first:%d/%m}" if len(weeks) == 1 else f"{len(weeks)} weeks"
-    notes = [f"Planned {span} only; the other weeks are as they were."]
+    before = [a for a in (base.assignments if base else []) if a.date in solved]
+    if before:
+        changed = count_changes(before, result.assignments)
+        shifts = "1 shift changed" if changed == 1 else f"{changed} shifts changed"
+        notes = [f"Re-planned {span}: {shifts}; the other weeks are as they were."]
+    else:
+        notes = [f"Planned {span} only; the other weeks are as they were."]
+    notes += request_notes(inp, checked)
     if inp.template:
         template = {(a.employee_id, a.date): a.label for a in inp.template}
         new = {(a.employee_id, a.date): a.label for a in result.assignments}
@@ -276,6 +286,55 @@ def solved_weeks(
         weeks=weeks,
         follow_last_week=bool(inp.template),
     )
+
+
+def count_changes(before: Iterable[Assignment], after: Iterable[Assignment]) -> int:
+    """People-days whose shift (or day off) differs between two lists."""
+    old = {(a.employee_id, a.date): a.label for a in before}
+    new = {(a.employee_id, a.date): a.label for a in after}
+    return sum(1 for k in old.keys() | new.keys() if old.get(k) != new.get(k))
+
+
+def request_notes(inp: SolverInput, checked: PlanResult) -> list[str]:
+    """Which of the trainers' change requests for the solved days the plan meets (FR-22b)."""
+    days = set(inp.dates)
+    names = {e.id: e.name for e in inp.employees}
+    requests = [
+        r
+        for r in inp.rules
+        if r.request
+        and (
+            dt.date.fromisoformat(r.params["date"]) in days
+            if r.type is RuleType.PINNED_ASSIGNMENT
+            else any(r.active_on(d) for d in days)
+        )
+    ]
+    if not requests:
+        return []
+    broken = {v.rule_id for v in checked.violations if v.rule_id}
+    pins = {(v.employee_id, v.date) for v in checked.violations if v.code == "PINNED_ASSIGNMENT"}
+
+    def unmet(r: Rule) -> bool:
+        if r.type is RuleType.PINNED_ASSIGNMENT:
+            return (r.employee_id, dt.date.fromisoformat(r.params["date"])) in pins
+        return r.id in broken
+
+    missed = [r for r in requests if unmet(r)]
+    if not missed:
+        return [
+            "Every change request is met." if len(requests) > 1 else "The change request is met."
+        ]
+
+    def text(r: Rule) -> str:
+        when = f" on {fmt_day(r.from_date)}" if r.from_date else ""
+        return f"{names.get(r.employee_id, r.employee_id)}: {describe(r)}{when}"
+
+    return [
+        f"{len(requests) - len(missed)} of {len(requests)} change requests are met. "
+        f"Not met, because meeting them would leave hours short or break a firmer rule: "
+        + "; ".join(text(r) for r in missed)
+        + "."
+    ]
 
 
 def planned_weeks(assignments: Iterable[Assignment]) -> set[dt.date]:

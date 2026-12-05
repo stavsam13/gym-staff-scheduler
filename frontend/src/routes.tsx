@@ -6,12 +6,8 @@ import { SettingsPage } from './pages/SettingsPage'
 import { ShiftsPage } from './pages/shifts/ShiftsPage'
 import { EmployeePage } from './pages/employees/EmployeePage'
 import { EmployeesPage } from './pages/employees/EmployeesPage'
-import {
-  LeavePage,
-  MonthPage,
-  SetupPage,
-  WeekPage,
-} from './pages/Placeholders'
+import { LeavePage } from './pages/leave/LeavePage'
+import { MonthPage, SetupPage, WeekPage } from './pages/Placeholders'
 
 export const routes: RouteObject[] = [
   {

@@ -312,12 +312,6 @@
           "default": "",
           "maxLength": 500,
           "type": "string"
-        },
-        "tags": {
-          "items": {
-            "type": "string"
-          },
-          "type": "array"
         }
       },
       "required": [
@@ -1567,10 +1561,6 @@
           "default": 0,
           "type": "integer"
         },
-        "seniorCoverage": {
-          "default": false,
-          "type": "boolean"
-        },
         "timeLimitSeconds": {
           "default": 20,
           "exclusiveMinimum": 0,
@@ -1867,10 +1857,6 @@
         },
         "saturdaySpread": {
           "default": 200,
-          "type": "integer"
-        },
-        "seniorMissing": {
-          "default": 500,
           "type": "integer"
         },
         "shortEscalation": {

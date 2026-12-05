@@ -7,11 +7,7 @@
       "id": "e01",
       "leaveAllowance": {},
       "name": "Manos",
-      "note": "",
-      "tags": [
-        "manager",
-        "senior"
-      ]
+      "note": ""
     },
     {
       "active": true,
@@ -20,10 +16,7 @@
       "id": "e02",
       "leaveAllowance": {},
       "name": "Daphne",
-      "note": "",
-      "tags": [
-        "senior"
-      ]
+      "note": ""
     },
     {
       "active": true,
@@ -32,8 +25,7 @@
       "id": "e03",
       "leaveAllowance": {},
       "name": "Fotis",
-      "note": "",
-      "tags": []
+      "note": ""
     },
     {
       "active": true,
@@ -42,8 +34,7 @@
       "id": "e04",
       "leaveAllowance": {},
       "name": "Giorgos",
-      "note": "",
-      "tags": []
+      "note": ""
     },
     {
       "active": true,
@@ -52,10 +43,7 @@
       "id": "e05",
       "leaveAllowance": {},
       "name": "Ioanna",
-      "note": "",
-      "tags": [
-        "senior"
-      ]
+      "note": ""
     },
     {
       "active": true,
@@ -64,8 +52,7 @@
       "id": "e06",
       "leaveAllowance": {},
       "name": "Kostas",
-      "note": "",
-      "tags": []
+      "note": ""
     },
     {
       "active": true,
@@ -74,8 +61,7 @@
       "id": "e07",
       "leaveAllowance": {},
       "name": "Nefeli",
-      "note": "",
-      "tags": []
+      "note": ""
     },
     {
       "active": true,
@@ -84,8 +70,7 @@
       "id": "e08",
       "leaveAllowance": {},
       "name": "Orestis",
-      "note": "",
-      "tags": []
+      "note": ""
     },
     {
       "active": true,
@@ -94,8 +79,7 @@
       "id": "e09",
       "leaveAllowance": {},
       "name": "Petros",
-      "note": "",
-      "tags": []
+      "note": ""
     },
     {
       "active": true,
@@ -104,8 +88,7 @@
       "id": "e10",
       "leaveAllowance": {},
       "name": "Alexis",
-      "note": "",
-      "tags": []
+      "note": ""
     },
     {
       "active": true,
@@ -114,8 +97,7 @@
       "id": "e11",
       "leaveAllowance": {},
       "name": "Eleni",
-      "note": "",
-      "tags": []
+      "note": ""
     },
     {
       "active": true,
@@ -124,8 +106,7 @@
       "id": "e12",
       "leaveAllowance": {},
       "name": "Lena",
-      "note": "",
-      "tags": []
+      "note": ""
     },
     {
       "active": true,
@@ -134,8 +115,7 @@
       "id": "e13",
       "leaveAllowance": {},
       "name": "Rena",
-      "note": "",
-      "tags": []
+      "note": ""
     },
     {
       "active": true,
@@ -144,8 +124,7 @@
       "id": "e14",
       "leaveAllowance": {},
       "name": "Stelios",
-      "note": "",
-      "tags": []
+      "note": ""
     },
     {
       "active": true,
@@ -154,8 +133,7 @@
       "id": "e15",
       "leaveAllowance": {},
       "name": "Thalia",
-      "note": "",
-      "tags": []
+      "note": ""
     }
   ],
   "holidays": {
@@ -1061,7 +1039,6 @@
       ]
     },
     "randomSeed": 0,
-    "seniorCoverage": false,
     "timeLimitSeconds": 20.0,
     "weights": {
       "contractBreach": 200000,
@@ -1071,7 +1048,6 @@
       "floorBreach": 100000,
       "preferenceUnit": 10,
       "saturdaySpread": 200,
-      "seniorMissing": 500,
       "shortEscalation": 4,
       "shortLow": 1000,
       "shortNormal": 3000,

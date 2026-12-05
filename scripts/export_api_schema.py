@@ -106,9 +106,7 @@ def seed() -> dict[str, Any]:
         "settings": dump(Settings()),
         "shiftTypes": [dump(st) for st in default_shift_types()],
         "staffingCurve": dump(curve)["weekdays"],
-        "employees": [
-            dump(m.Employee(id=i, name=n, contract_hours=h, tags=t)) for i, n, h, t in STAFF
-        ],
+        "employees": [dump(m.Employee(id=i, name=n, contract_hours=h)) for i, n, h in STAFF],
         "holidays": {str(year): [dump(h) for h in public_holidays(year)] for year in HOLIDAY_YEARS},
     }
 

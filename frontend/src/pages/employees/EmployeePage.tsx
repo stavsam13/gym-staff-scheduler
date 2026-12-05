@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { Link, useParams, useSearchParams } from 'react-router'
 import { useEmployees, useLeaveBalance, useRules } from '../../api/queries'
 import type { Employee } from '../../api/types.gen'
-import { Badge, Card, PageHeader, QueryState, Spinner } from '../../ui'
+import { Badge, ButtonLink, Card, PageHeader, QueryState, Spinner } from '../../ui'
 import { Tabs } from '../../ui/forms'
 import { NotFound } from '../Errors'
 import { DeleteEmployee, EmployeeDetailsForm } from './EmployeeForm'
@@ -37,7 +37,6 @@ export function EmployeePage({ year: fixedYear }: { year?: number }) {
         description={
           <>
             {employee.contractHours} hours a day, {employee.daysPerWeek ?? 5} days a week{' '}
-            {employee.tags?.includes('senior') && <Badge>Senior</Badge>}{' '}
             {employee.active === false && <Badge tone="danger">Inactive</Badge>}
           </>
         }
@@ -106,9 +105,15 @@ function LeaveCard({ employee, year }: { employee: Employee; year: number }) {
           <p className={`${s.small} ${s.spaced}`}>
             Counted {b.countingBasis === 5 ? 'Monday to Friday' : 'Monday to Saturday'}; public
             holidays inside leave don’t count
-            {b.holidaysSkipped ? ` (${b.holidaysSkipped} this year)` : ''}. Leave is entered on
-            the Leave page.
+            {b.holidaysSkipped ? ` (${b.holidaysSkipped} this year)` : ''}.
           </p>
+          <ButtonLink
+            variant="secondary"
+            className={s.spaced}
+            to={`/leave?add=1&employee=${employee.id}`}
+          >
+            Add leave for {employee.name}
+          </ButtonLink>
         </>
       )}
     </Card>

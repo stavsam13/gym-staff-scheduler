@@ -87,7 +87,6 @@ v1 has **exactly one user account**. Self sign-up is disabled. The manager is an
   - contract hours/day (8/7/6)
   - days/week (default 5)
   - yearly annual-leave allowance (days)
-  - tags (`senior`)
   - active flag
   - an internal note
 - FR-2: Store only data needed for scheduling (GDPR data minimisation). Store the resulting limitation, not the reason behind it. For example, store "mornings only", never "has children".
@@ -145,7 +144,6 @@ Each rule has a type, parameters, an optional date range, and a **Hard / Prefere
 | `DAYS_PER_WEEK` | 5 | Exactly 5, plus an optional 6th day (see §6.5 shortage policy) |
 | `SHIFT_LENGTH_MATCHES_CONTRACT` | on | Hard for the solver. A manual edit can override it, with a warning. |
 | `MAX_CONSECUTIVE_DAYS` | 6 | hard |
-| `SENIOR_COVERAGE` | off | When on: at least 1 `senior` each open hour (preference) |
 | `FAIR_SATURDAYS` | on | Spread Saturdays evenly over the month (preference) |
 | `BALANCE_FAMILIES` | on | Balance mornings and nights per person over the month, unless the person has `FAMILY_ONLY` (preference) |
 
@@ -156,7 +154,7 @@ Each rule has a type, parameters, an optional date range, and a **Hard / Prefere
 - FR-11: The manager records leave: employee, date range, type (`annual`, `sick`, `other`), and an optional internal note. In v1 he enters it himself when staff ask.
 - FR-12: Leave is a hard block for generation.
 - FR-13: **Leave balance:** used, allowance and remaining per year, per employee. Only `annual` counts against the allowance. Only working days count, using the **counting basis** setting (default 5-day, so Saturday is not counted; the 6-day option counts Mon–Sat). Public holidays inside a leave period are not counted as leave days. There's no automatic carry-over between years: the manager can set a starting balance.
-- FR-14: Saving leave that would go over the allowance shows a warning but is not blocked.
+- FR-14: Saving leave that would go over the allowance, or that overlaps the same person's other leave, shows a warning but is not blocked. The form shows the working days the leave costs and what will be left before saving.
 - FR-15: **Leave view:** a year or month calendar of who is off, plus a balance table. The month planner shows a small balance badge next to each name.
 
 ### 6.5 Plan generation
@@ -335,7 +333,8 @@ GET/POST           /shift-types             GET/PUT/DELETE /shift-types/{id}
 GET/PUT            /staffing-curve          (all weekdays)
 GET/POST           /overrides               DELETE         /overrides/{id}
 GET/POST           /rules                   GET/PUT/DELETE /rules/{id}
-GET/POST           /leave                   DELETE         /leave/{id}
+GET/POST           /leave                   PUT/DELETE     /leave/{id}
+GET                /leave/balances?year=YYYY   (every employee's balance, for the Leave page)
 POST               /plans/{month}/generate         body: { baseVersion? }        → { jobId }
 POST               /plans/{month}/replan           body: { baseVersion, fromDate } → { jobId }
 GET                /jobs/{jobId}                   → { status, planRef?, error? }
@@ -524,7 +523,7 @@ Tooling: `uv` for Python dependencies, `ruff` + `mypy`, `pre-commit`, and `pnpm`
 | D10 | Leave has its own view (calendar + balance per person and type). |
 | D11 | The leave counting basis is a setting. The default is 5-day. |
 | D12 | Limitations are per trainer, each hard or a weighted preference. Global labour rules are pre-set. |
-| D13 | The constraint set in §6.3 is approved, including fairness (Saturdays, family balance), pair rules, and the senior tag. |
+| D13 | The constraint set in §6.3 is approved, including fairness (Saturdays, family balance) and pair rules. (The senior tag was dropped later, see D26.) |
 | D14 | The LLM "quick add from text" is Phase 5. It runs on Bedrock in the EU and never writes assignments. |
 | D15 | The staffing curve is a minimum. Spare people go to peak hours by default. |
 | D16 | Shifts start at 07:00. Weekdays are 07:00–23:00. |
@@ -537,3 +536,4 @@ Tooling: `uv` for Python dependencies, `ruff` + `mypy`, `pre-commit`, and `pnpm`
 | D23 | Setup is a one-time wizard (§6.9). The manager describes staff, never the schedule. All gym-level settings come pre-seeded. |
 | D24 | Excel import of one existing weekly sheet is in v1 (Phase 3): it creates trainers, imports the week as history, proposes leave and suggested limitations, and goes through a preview before anything is saved. The file is never stored. |
 | D25 | Greek public holidays are computed in the backend (Orthodox Easter for the moveable ones). They are suggestions for date overrides, never automatic closures, and they don't count as annual-leave days. When May 1 falls in Easter week the app flags it, because the government moves it by decision. |
+| D26 | No senior tag and no "a senior every hour" setting: the manager doesn't need it. Trainers have no tags. |

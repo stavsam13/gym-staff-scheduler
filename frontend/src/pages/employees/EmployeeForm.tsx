@@ -104,7 +104,6 @@ export function EmployeeDetailsForm({ employee, year }: { employee: Employee; ye
     setDraft({ ...draft, ...patch })
     setSaved(false)
   }
-  const senior = draft.tags?.includes('senior') ?? false
   const badAllowance = Object.entries(allowance).find(
     ([, v]) => v.trim() !== '' && !(Number(v) >= 0 && Number(v) <= 366),
   )
@@ -167,18 +166,6 @@ export function EmployeeDetailsForm({ employee, year }: { employee: Employee; ye
           />
         ))}
       </FormRow>
-      <Toggle
-        label="Senior"
-        hint="Counts for “at least one senior every hour” when that is on in Settings."
-        checked={senior}
-        onChange={(on) =>
-          set({
-            tags: on
-              ? [...(draft.tags ?? []), 'senior']
-              : (draft.tags ?? []).filter((t) => t !== 'senior'),
-          })
-        }
-      />
       <Toggle
         label="Active"
         hint="Inactive trainers stay in past rosters but are left out of new plans."

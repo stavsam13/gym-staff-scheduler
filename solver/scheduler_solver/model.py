@@ -295,16 +295,6 @@ class _Model:
                     surplus = self.m.new_int_var(0, len(ctx.employees), "")
                     self.m.add(surplus >= coverage - slot.min_staff)
                     self.penalise(w.surplus_off_peak, surplus)
-                if self.settings.senior_coverage:
-                    seniors = [
-                        e
-                        for emp in ctx.employees
-                        if ctx.employees[emp].is_senior
-                        for e in self.works(emp, day, covering(slot.hour))
-                    ]
-                    missing = self.m.new_bool_var("")
-                    self.m.add(total(seniors) + missing >= 1)
-                    self.penalise(w.senior_missing, missing)
 
     def _fairness(self) -> None:
         ctx, w = self.ctx, self.w

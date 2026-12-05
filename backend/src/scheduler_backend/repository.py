@@ -273,12 +273,14 @@ class Repository:
     def put_leave(self, leave: LeaveRecord) -> None:
         self._put(self._leave_sk(leave), leave)
 
-    def delete_leave(self, leave_id: str) -> None:
+    def get_leave(self, leave_id: str) -> LeaveRecord:
         for leave in self.list_leave():
             if leave.id == leave_id:
-                self._delete(self._leave_sk(leave))
-                return
+                return leave
         raise NotFoundError("leave not found")
+
+    def delete_leave(self, leave_id: str) -> None:
+        self._delete(self._leave_sk(self.get_leave(leave_id)))
 
     # ---------------------------------------------------------------------- plans
 

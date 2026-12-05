@@ -9,7 +9,6 @@ import pytest
 from scheduler_solver.checker import check
 from scheduler_solver.model import solve
 from scheduler_solver.schema import (
-    Employee,
     Leave,
     Rule,
     ShiftType,
@@ -234,14 +233,6 @@ def test_peak_floor_prefers_extra_day() -> None:
     result = run(inp)
     assert len(result.extra_days) == 2
     assert result.shortfalls == []
-
-
-def test_senior_coverage() -> None:
-    employees = [Employee(id="e0", name="E0", contract_hours=8, tags=["senior"]), *staff(3)[1:]]
-    inp = tiny(
-        [MON], employees=employees, staffing=MORNING_ONLY, settings={"senior_coverage": True}
-    )
-    assert "e0" in {x.employee_id for x in run(inp).assignments}
 
 
 def test_fair_saturdays() -> None:

@@ -18,26 +18,26 @@ EXAMPLES = Path(__file__).resolve().parents[1] / "examples"
 
 # 15 fake trainers: 11 x 8h, 2 x 7h, 2 x 6h. "Manos" is the manager (PRD D3).
 STAFF = [
-    ("e01", "Manos", 8, ["manager", "senior"]),
-    ("e02", "Daphne", 8, ["senior"]),
-    ("e03", "Fotis", 8, []),
-    ("e04", "Giorgos", 8, []),
-    ("e05", "Ioanna", 8, ["senior"]),
-    ("e06", "Kostas", 8, []),
-    ("e07", "Nefeli", 8, []),
-    ("e08", "Orestis", 8, []),
-    ("e09", "Petros", 8, []),
-    ("e10", "Alexis", 8, []),
-    ("e11", "Eleni", 8, []),
-    ("e12", "Lena", 7, []),
-    ("e13", "Rena", 7, []),
-    ("e14", "Stelios", 6, []),
-    ("e15", "Thalia", 6, []),
+    ("e01", "Manos", 8),
+    ("e02", "Daphne", 8),
+    ("e03", "Fotis", 8),
+    ("e04", "Giorgos", 8),
+    ("e05", "Ioanna", 8),
+    ("e06", "Kostas", 8),
+    ("e07", "Nefeli", 8),
+    ("e08", "Orestis", 8),
+    ("e09", "Petros", 8),
+    ("e10", "Alexis", 8),
+    ("e11", "Eleni", 8),
+    ("e12", "Lena", 7),
+    ("e13", "Rena", 7),
+    ("e14", "Stelios", 6),
+    ("e15", "Thalia", 6),
 ]
 
 
 def employees(count: int = 15) -> list[Employee]:
-    out = [Employee(id=i, name=n, contract_hours=h, tags=t) for i, n, h, t in STAFF]
+    out = [Employee(id=i, name=n, contract_hours=h) for i, n, h in STAFF]
     for k in range(len(out), count):  # extra fake 8h trainers for performance tests
         out.append(Employee(id=f"e{k + 1:02d}", name=f"Trainer {k + 1}", contract_hours=8))
     return out[:count]

@@ -122,7 +122,6 @@ function EmployeeRow({
     <li className={s.row} data-inactive={e.active === false}>
       <span className={s.name}>
         <Link to={`/employees/${e.id}`}>{e.name}</Link>
-        {e.tags?.includes('senior') && <Badge>Senior</Badge>}
         {e.active === false && <Badge tone="danger">Inactive</Badge>}
       </span>
       <span className={s.dim}>

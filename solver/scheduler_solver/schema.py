@@ -115,11 +115,6 @@ class Employee(Model):
     contract_hours: int = Field(ge=1, le=12)
     """Hours per working day; every shift this person works has this length."""
     days_per_week: int = Field(default=5, ge=0, le=6)
-    tags: list[str] = Field(default_factory=list)
-
-    @property
-    def is_senior(self) -> bool:
-        return "senior" in self.tags
 
 
 class LeaveType(StrEnum):
@@ -280,7 +275,6 @@ class Weights(Model):
     """Multiplied by a soft rule's ``weight`` per violation."""
     saturday_spread: int = 200
     family_balance: int = 20
-    senior_missing: int = 500
     stability_change: int = 100
     surplus_off_peak: int = 1
 
@@ -301,7 +295,6 @@ class Settings(Model):
     peak_floor: PeakFloor | None = Field(default_factory=PeakFloor)
     fair_saturdays: bool = True
     balance_families: bool = True
-    senior_coverage: bool = False
     weights: Weights = Field(default_factory=Weights)
     time_limit_seconds: float = Field(default=20, gt=0)
     num_workers: int = Field(default=8, ge=1)

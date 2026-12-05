@@ -29,7 +29,9 @@ from scheduler_backend.models import (
     AssignmentChange,
     CoverRequest,
     CoverResponse,
+    Employee,
     LeaveBalance,
+    LeaveRecord,
     PlanDiff,
     PlanResult,
     PlanSource,
@@ -128,7 +130,6 @@ def solver_input(
                 name=e.name,
                 contract_hours=e.contract_hours,
                 days_per_week=e.days_per_week,
-                tags=e.tags,
             )
             for e in employees
         ],
@@ -355,12 +356,37 @@ def leave_balance(repo: Repository, employee_id: str, year: int) -> LeaveBalance
     Public holidays inside a leave period are not leave days.
     """
     employee = repo.get_employee(employee_id)
+    return _balance(
+        employee,
+        year,
+        repo.list_leave(employee_id),
+        repo.get_settings().leave_counting_basis,
+        holiday_dates(dt.date(year, 1, 1), dt.date(year, 12, 31)),
+    )
+
+
+def leave_balances(repo: Repository, year: int) -> list[LeaveBalance]:
+    """Every trainer's balance for ``year`` in one go, for the Leave page's table (FR-15)."""
+    leave = repo.list_leave()
     basis = repo.get_settings().leave_counting_basis
+    holidays = holiday_dates(dt.date(year, 1, 1), dt.date(year, 12, 31))
+    return [
+        _balance(e, year, [lv for lv in leave if lv.employee_id == e.id], basis, holidays)
+        for e in repo.list_employees()
+    ]
+
+
+def _balance(
+    employee: Employee,
+    year: int,
+    leave: list[LeaveRecord],
+    basis: int,
+    holidays: set[dt.date],
+) -> LeaveBalance:
     by_type = {t.value: 0.0 for t in LeaveType}
     start, end = dt.date(year, 1, 1), dt.date(year, 12, 31)
-    holidays = holiday_dates(start, end)
     skipped = 0
-    for lv in repo.list_leave(employee_id):
+    for lv in leave:
         day = max(lv.start, start)
         while day <= min(lv.end, end):
             if day.weekday() < basis:
@@ -372,7 +398,7 @@ def leave_balance(repo: Repository, employee_id: str, year: int) -> LeaveBalance
     allowance = employee.leave_allowance.get(year)
     used = by_type[LeaveType.ANNUAL.value]
     return LeaveBalance(
-        employee_id=employee_id,
+        employee_id=employee.id,
         year=year,
         allowance=allowance,
         used=used,
@@ -381,6 +407,26 @@ def leave_balance(repo: Repository, employee_id: str, year: int) -> LeaveBalance
         counting_basis=basis,
         holidays_skipped=skipped,
     )
+
+
+def leave_warnings(repo: Repository, leave: LeaveRecord) -> list[str]:
+    """What to tell the manager after saving leave (FR-14): it is saved either way."""
+    warnings = []
+    for other in repo.list_leave(leave.employee_id):
+        if other.id != leave.id and other.start <= leave.end and leave.start <= other.end:
+            warnings.append(
+                f"Overlaps other {other.type.value} leave, "
+                f"{other.start:%d/%m} to {other.end:%d/%m/%Y}"
+            )
+    if leave.type is LeaveType.ANNUAL:
+        for year in range(leave.start.year, leave.end.year + 1):
+            balance = leave_balance(repo, leave.employee_id, year)
+            if balance.remaining is not None and balance.remaining < 0:
+                warnings.append(
+                    f"{year}: {balance.used:g} annual-leave days used, "
+                    f"{-balance.remaining:g} over the allowance of {balance.allowance:g}"
+                )
+    return warnings
 
 
 __all__ = ["week_start"]

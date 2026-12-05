@@ -77,6 +77,17 @@ export function usePlanEditor(month: string, plan: PlanVersion | null | undefine
   const replaceWeek = (monday: string, shifts: Assignment[]) =>
     update((list) => [...list.filter((a) => mondayOf(a.date) !== monday), ...shifts])
 
+  /** Put a "who can cover?" pick in the plan (FR-21): ``changes`` are that day's new
+   * shifts of the people involved; ``remove`` takes others off that day (a sick call). */
+  const applyCover = (date: string, changes: Assignment[], { remove = [] as string[] } = {}) =>
+    update((list) => {
+      const involved = new Set([...remove, ...changes.map((c) => c.employeeId)])
+      return [
+        ...list.filter((a) => !(a.date === date && involved.has(a.employeeId))),
+        ...changes.map((c) => ({ ...c, locked: false })),
+      ]
+    })
+
   const setLocked = (employeeId: string, date: string, locked: boolean) =>
     update((list) =>
       list.map((a) => (a.employeeId === employeeId && a.date === date ? { ...a, locked } : a)),
@@ -141,6 +152,7 @@ export function usePlanEditor(month: string, plan: PlanVersion | null | undefine
     checkError: check.error,
     setShift,
     replaceWeek,
+    applyCover,
     setLocked,
     discard,
     save,

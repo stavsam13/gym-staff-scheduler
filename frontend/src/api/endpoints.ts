@@ -4,6 +4,7 @@
  */
 import { request } from './client'
 import type {
+  CoverCheck,
   CoverRequest,
   CoverResponse,
   Employee,
@@ -107,6 +108,9 @@ export const api = {
       request<ValidationResult>('POST', `/plans/${month}/check`, { body }),
     validate: (month: string, version: number) =>
       request<ValidationResult>('POST', `/plans/${month}/v/${version}/validate`),
+    /** "Who can cover?" on unsaved edits (FR-21). */
+    coverUnsaved: (month: string, body: CoverCheck) =>
+      request<CoverResponse>('POST', `/plans/${month}/cover`, { body }),
     cover: (month: string, version: number, body: CoverRequest) =>
       request<CoverResponse>('POST', `/plans/${month}/v/${version}/cover`, { body }),
     diff: (month: string, version: number, from: number) =>

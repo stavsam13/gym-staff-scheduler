@@ -202,6 +202,58 @@
       "title": "CommitRule",
       "type": "object"
     },
+    "CoverCheck": {
+      "additionalProperties": false,
+      "description": "POST /plans/{month}/cover: \"who can cover?\" on unsaved edits (FR-21, FR-23).",
+      "properties": {
+        "assignments": {
+          "items": {
+            "$ref": "#/$defs/Assignment"
+          },
+          "type": "array"
+        },
+        "date": {
+          "format": "date",
+          "type": "string"
+        },
+        "employeeId": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "markUnavailable": {
+          "default": false,
+          "type": "boolean"
+        },
+        "shift": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "showAll": {
+          "default": false,
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "date",
+        "assignments"
+      ],
+      "title": "CoverCheck",
+      "type": "object"
+    },
     "CoverRequest": {
       "additionalProperties": false,
       "properties": {

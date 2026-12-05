@@ -688,7 +688,118 @@
   padding-left: var(--space-5);
 }
 
+/* ------------------------------------------------------- who can cover (FR-21) */
+.cover {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  margin-bottom: var(--space-4);
+  padding: var(--space-4);
+  border: 1px solid var(--color-accent);
+  border-radius: var(--radius);
+  background: var(--color-surface);
+}
+
+.cover h2 {
+  margin: 0;
+  font-size: var(--text-lg);
+}
+
+.segmented {
+  display: inline-grid;
+  grid-auto-columns: 1fr;
+  grid-auto-flow: column;
+  align-self: flex-start;
+  border: 1px solid var(--color-line-strong);
+  border-radius: var(--radius);
+  overflow: hidden;
+}
+
+.segmented button {
+  min-height: 40px;
+  padding: var(--space-2) var(--space-4);
+  border: 0;
+  background: transparent;
+  color: var(--color-text-dim);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.segmented button + button {
+  border-left: 1px solid var(--color-line-strong);
+}
+
+.segmented .segOn {
+  background: var(--color-accent);
+  color: var(--color-on-accent);
+}
+
+.slotPick {
+  font-weight: 600;
+}
+
+.coverGroup {
+  margin: var(--space-2) 0 var(--space-2);
+  font-size: var(--text-md);
+}
+
+.coverList {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.coverList li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding: var(--space-3) 0;
+  border-bottom: 1px solid var(--color-line);
+}
+
+.coverList li > div {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  font-size: 14px;
+}
+
+.coverList strong {
+  font-size: 16px;
+}
+
+.coverWhat {
+  color: var(--color-text);
+}
+
+.coverFull {
+  color: var(--color-success);
+}
+
+.coverShort {
+  color: #ffb84d;
+}
+
+.catch {
+  color: #ffb84d;
+}
+
+.showAll {
+  color: var(--color-text-dim);
+  font-size: 14px;
+}
+
 @media (width < 700px) {
+  .segmented {
+    align-self: stretch;
+  }
+
+  .segmented button {
+    padding: var(--space-2);
+    font-size: 14px;
+  }
   .changeList li {
     grid-template-columns: 1fr;
     gap: 0;

@@ -53,11 +53,13 @@ def test_extra_day_is_a_cost() -> None:
     inp = tiny(week, employees=staff(3))
     result = who_can_cover(inp, plan, MON, "07:00", "15:00", "e0", mark_unavailable=True)
     assert all(c.employee_id != "e2" or c.kind == "move" for c in result)
-    plan_sat = [*plan, a("e0", week[5])]
+    plan_sat = [*plan, a("e0", week[5]), a("e1", week[5], "15:00", "23:00")]
     result = who_can_cover(inp, plan_sat, week[5], "07:00", "15:00", "e0", mark_unavailable=True)
     e2 = next(c for c in result if c.employee_id == "e2")
     assert e2.status == "cost"
     assert any(v.code == "EXTRA_DAY" for v in e2.new_violations)
+    # a 6th day that fills the gap beats moving e1, which leaves the night empty
+    assert result[0].employee_id == "e2"
 
 
 def test_shift_fitted_to_contract_length() -> None:

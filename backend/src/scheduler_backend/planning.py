@@ -341,8 +341,16 @@ def check_unsaved(repo: Repository, month: str, assignments: list[Assignment]) -
 
 
 def cover(repo: Repository, plan: PlanVersion, req: CoverRequest) -> CoverResponse:
-    if req.date not in plan.dates:
-        raise InvalidRequestError(f"{req.date} is not in planning month {plan.month}")
+    return cover_unsaved(repo, plan.month, plan.assignments, req)
+
+
+def cover_unsaved(
+    repo: Repository, month: str, assignments: list[Assignment], req: CoverRequest
+) -> CoverResponse:
+    """FR-21 on any assignment list of ``month``: a saved version or unsaved edits."""
+    if req.date not in month_dates(month):
+        raise InvalidRequestError(f"{req.date} is not in planning month {month}")
+    _inside_month(month, assignments)
     if req.shift is not None:
         try:
             start, end = req.shift.split("-")
@@ -350,20 +358,16 @@ def cover(repo: Repository, plan: PlanVersion, req: CoverRequest) -> CoverRespon
             raise InvalidRequestError("shift must look like HH:MM-HH:MM") from None
     else:
         own = next(
-            (
-                a
-                for a in plan.assignments
-                if a.employee_id == req.employee_id and a.date == req.date
-            ),
+            (a for a in assignments if a.employee_id == req.employee_id and a.date == req.date),
             None,
         )
         if own is None:
             raise InvalidRequestError(f"{req.employee_id} does not work on {req.date}")
         start, end = own.start, own.end
-    inp = solver_input(repo, plan.month)
+    inp = solver_input(repo, month)
     candidates = who_can_cover(
         inp,
-        plan.assignments,
+        assignments,
         req.date,
         start,
         end,

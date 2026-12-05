@@ -178,6 +178,12 @@ class CoverRequest(Model):
         return self
 
 
+class CoverCheck(CoverRequest):
+    """POST /plans/{month}/cover: "who can cover?" on unsaved edits (FR-21, FR-23)."""
+
+    assignments: list[Assignment]
+
+
 class CoverResponse(Model):
     date: dt.date
     start: str

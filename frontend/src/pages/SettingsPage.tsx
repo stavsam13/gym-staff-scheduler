@@ -97,7 +97,7 @@ function SettingsForm({
               required
               value={value.minRestHours ?? 11}
               error={errors.minRestHours}
-              hint="The solver never breaks this. 11h means no night shift followed by a morning."
+              hint="The planner never breaks this. 11h means no night shift followed by a morning."
               onChange={(e) => set({ minRestHours: Number(e.target.value) })}
             />
             <StepperField
@@ -118,10 +118,10 @@ function SettingsForm({
       </Card>
 
       <Card>
-        <Fieldset legend="Peak floor">
+        <Fieldset legend="Busy hours">
           <Toggle
-            label="Protect peak hours"
-            hint="When people are missing, never go below this many in these hours: thin the low hours (07:00, 22:00) first."
+            label="Keep a minimum in busy hours"
+            hint="When people are missing, the planner takes them from quiet hours (like 07:00 or 22:00), never below this many in busy hours."
             checked={floor !== null}
             onChange={(on) => set({ peakFloor: on ? PEAK_FLOOR_DEFAULT : null })}
           />
@@ -203,7 +203,7 @@ function SettingsForm({
 
       <Card>
         <details>
-          <summary className={s.label}>Advanced: solver</summary>
+          <summary className={s.label}>Advanced: how the planner decides</summary>
           <div className={`${s.stack} ${s.detailsBody}`}>
             <TextField
               label="Time limit (seconds)"
@@ -213,11 +213,11 @@ function SettingsForm({
               step={1}
               value={value.timeLimitSeconds ?? 20}
               error={errors.timeLimitSeconds}
-              hint="How long the solver may search. A month usually takes a few seconds."
+              hint="How long the planner may look for a better plan. A month usually takes a few seconds."
               onChange={(e) => set({ timeLimitSeconds: Number(e.target.value) })}
             />
             <p className={s.dim}>
-              Costs the solver weighs against each other. Higher means “avoid this more”. Change
+              What the planner weighs against each other. Higher means “avoid this more”. Change
               them only if plans keep making the same trade-off you disagree with.
             </p>
             <FormRow>
@@ -242,16 +242,20 @@ function SettingsForm({
 
       {save.error && <Notice tone="error">{errorMessage(save.error)}</Notice>}
       {save.isSuccess && !dirty && <Notice tone="success">Settings saved.</Notice>}
-      <FormActions>
-        <Button type="submit" disabled={!dirty || save.isPending}>
-          Save settings
-        </Button>
-        {dirty && (
-          <Button variant="ghost" onClick={() => setValue(saved)}>
-            Undo changes
+      {/* stays in view while there is something to save */}
+      <div className={dirty ? `${s.saveBar} ${s.saveBarOn}` : s.saveBar}>
+        {dirty && <span>You have unsaved changes.</span>}
+        <FormActions>
+          <Button type="submit" disabled={!dirty || save.isPending}>
+            Save settings
           </Button>
-        )}
-      </FormActions>
+          {dirty && (
+            <Button variant="ghost" onClick={() => setValue(saved)}>
+              Undo changes
+            </Button>
+          )}
+        </FormActions>
+      </div>
     </form>
   )
 }

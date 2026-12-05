@@ -7,6 +7,7 @@ import { addDays, shiftLabel } from '../../lib/roster'
 import { Button, Notice } from '../../ui'
 import { LastWeekPanel } from './LastWeekPanel'
 import { bestSlot } from '../../lib/cover'
+import { useTip } from '../../lib/useTip'
 import { ChangesPanel } from './ChangesPanel'
 import { CoverPanel, type CoverQuestion } from './CoverPanel'
 import { useDiff, type Compare } from './useDiff'
@@ -69,6 +70,8 @@ export function PlanWorkspace({
   // why the last drop didn't happen
   const [dropNote, setDropNote] = useState<string | null>(null)
   const drops = useDropTargets(month, moving, dates, editor.assignments)
+  const [showTip, dismissTip] = useTip('drag')
+  const hasShifts = editor.assignments.some((a) => dates.includes(a.date))
   const names = new Map(data.employees.map((e) => [e.id, e.name]))
   const coverOpen = cover && dates.includes(cover.date) ? cover : null
   const { plan } = data
@@ -269,6 +272,15 @@ export function PlanWorkspace({
             </Button>
           )}
         </div>
+      )}
+      {showTip && !onOpenCell && hasShifts && !moving && !cell && !editor.dirty && (
+        <p className={s.tip}>
+          <strong>Tip:</strong> drag a shift onto another trainer to swap it or hand it over. Green
+          cells work. On a phone, tap the shift and choose “Swap or cover”.{' '}
+          <Button variant="ghost" onClick={dismissTip}>
+            Got it
+          </Button>
+        </p>
       )}
       <RosterGrid
         caption={caption}

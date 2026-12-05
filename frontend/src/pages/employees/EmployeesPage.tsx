@@ -121,17 +121,25 @@ function EmployeeRow({
   return (
     <li className={s.row} data-inactive={e.active === false}>
       <span className={s.name}>
-        <Link to={`/employees/${e.id}`}>{e.name}</Link>
+        {/* the whole row opens the trainer: the link stretches over it */}
+        <Link to={`/employees/${e.id}`} className={s.rowLink}>
+          {e.name}
+        </Link>
         {e.active === false && <Badge tone="danger">Inactive</Badge>}
       </span>
       <span className={s.dim}>
         {e.contractHours}h × {e.daysPerWeek ?? 5}
       </span>
-      <span className={s.limits} title={limits.join(' · ')}>
-        {limits.length ? limits.join(' · ') : 'No limitations'}
+      {/* only what's special about someone: an empty line means "any shift" */}
+      <span className={s.limits} title={limits.join(' · ') || undefined}>
+        {limits.join(' · ')}
       </span>
-      <Link to={`/employees/${e.id}?tab=limitations`} className={s.small} aria-label={`Limitations of ${e.name}`}>
-        {limits.length ? 'Edit' : 'Add'} limitations
+      <Link
+        to={`/employees/${e.id}?tab=limitations`}
+        className={`${s.small} ${s.aboveRow}`}
+        aria-label={`Limitations of ${e.name}`}
+      >
+        {limits.length ? 'Edit limitations' : '+ Limitation'}
       </Link>
     </li>
   )

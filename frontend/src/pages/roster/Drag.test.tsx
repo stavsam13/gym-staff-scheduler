@@ -121,6 +121,19 @@ describe('Drag a shift to swap or give it away (FR-21)', () => {
     expect(db.plans['2027-02']).toHaveLength(1)
   })
 
+  it('shows a tip about dragging once, until it is dismissed', async () => {
+    withPlan()
+    window.localStorage.removeItem('tip.drag')
+    const user = userEvent.setup()
+    const { unmount } = renderApp('/week?week=2027-02-01')
+    await user.click(await screen.findByRole('button', { name: 'Got it' }))
+    expect(screen.queryByText(/drag a shift onto another trainer/)).toBeNull()
+    unmount()
+    renderApp('/week?week=2027-02-01')
+    await screen.findByRole('table')
+    expect(screen.queryByText(/drag a shift onto another trainer/)).toBeNull()
+  })
+
   it('gives the shift away with the mouse', async () => {
     const db = withPlan()
     const sick = firstOn(db, WED)

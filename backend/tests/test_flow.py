@@ -80,10 +80,10 @@ def test_monthly_cycle(staffed: Env) -> None:
     assert best["status"] in ("ok", "cost")
     # the same question on unsaved edits (here: the saved list) gives the same answer
     body = {"date": "2027-02-03", "employeeId": sick, "markUnavailable": True}
-    unsaved = c.post(f"/plans/{MONTH}/cover", {**body, "assignments": plan["assignments"]})
-    assert unsaved.json["candidates"] == cover["candidates"]
-    outside = {**body, "date": "2027-03-03", "assignments": plan["assignments"]}
-    assert c.post(f"/plans/{MONTH}/cover", outside).status == 422
+    cover_unsaved = c.post(f"/plans/{MONTH}/cover", {**body, "assignments": plan["assignments"]})
+    assert cover_unsaved.json["candidates"] == cover["candidates"]
+    cover_outside = {**body, "date": "2027-03-03", "assignments": plan["assignments"]}
+    assert c.post(f"/plans/{MONTH}/cover", cover_outside).status == 422
 
     # Apply the best candidate as a manual edit -> v2
     edited = [

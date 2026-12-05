@@ -12,7 +12,8 @@ import type {
   Slot,
 } from '../../api/types.gen'
 import { isoDate, shortDate } from '../../lib/format'
-import { planningDates } from '../../lib/roster'
+import { plannedWeeks } from '../../lib/lastWeek'
+import { cellOf, mondayOf, planningDates } from '../../lib/roster'
 
 export interface RosterData {
   plan: PlanVersion
@@ -79,4 +80,40 @@ export function versionLine(plan: {
   const at = new Date(plan.createdAt)
   const time = at.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' })
   return `Version ${plan.version}, ${SOURCE[plan.source]} ${shortDate(isoDate(at))} at ${time}`
+}
+
+export type LegendItem =
+  | 'morning'
+  | 'evening'
+  | 'off'
+  | 'leave'
+  | 'away'
+  | 'locked'
+  | 'warning'
+  | 'holiday'
+  | 'short'
+  | 'contract'
+
+/** The legend entries a grid needs: what is actually on screen. */
+export function legendItems(data: RosterData, dates: string[]): Set<LegendItem> {
+  const out = new Set<LegendItem>()
+  const inView = new Set(dates)
+  const planned = plannedWeeks(data.plan.assignments)
+  const shifts = data.plan.assignments.filter((a) => inView.has(a.date))
+  for (const a of shifts) {
+    out.add(a.start < '12:00' ? 'morning' : 'evening')
+    if (a.locked) out.add('locked')
+  }
+  if (dates.some((d) => planned.has(mondayOf(d)))) out.add('off')
+  for (const e of data.employees)
+    for (const d of dates) {
+      const kind = cellOf(e.id, d, [], data.leave, data.rules).kind
+      if (kind === 'leave' || kind === 'away') out.add(kind)
+    }
+  if (
+    (data.plan.result?.violations ?? []).some((v) => v.employeeId && v.date && inView.has(v.date))
+  )
+    out.add('warning')
+  if (data.holidays.some((h) => inView.has(h.date))) out.add('holiday')
+  return out
 }

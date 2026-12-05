@@ -40,6 +40,23 @@ describe('Leave page', () => {
     expect(within(balanceRow('Fotis')).getByRole('link', { name: 'Set Fotis’s allowance' }))
   })
 
+  it('sets one allowance for everyone who has none, in one go', async () => {
+    const db = withDb(createDb())
+    db.employees[1].leaveAllowance = { '2027': 25 } // Daphne keeps hers
+    const user = userEvent.setup()
+    renderApp('/leave')
+    const form = await screen.findByRole('form', { name: 'Annual-leave allowance' })
+    expect(within(form).getByText('14 trainers have no allowance for 2027 yet.')).toBeDefined()
+    await user.click(within(form).getByRole('button', { name: 'More: Days per year' }))
+    await user.click(within(form).getByRole('button', { name: 'Set for these 14' }))
+    await vi.waitFor(() =>
+      expect(screen.queryByRole('form', { name: 'Annual-leave allowance' })).toBeNull(),
+    )
+    expect(db.employees[0].leaveAllowance).toEqual({ '2027': 21 })
+    expect(db.employees[1].leaveAllowance).toEqual({ '2027': 25 })
+    expect(cells(balanceRow('Fotis')).slice(0, 3)).toEqual(['21', '0', '21'])
+  })
+
   it('adds leave, showing the days it costs before saving', async () => {
     const db = withDb(createDb())
     db.employees[1].leaveAllowance = { '2027': 20 }

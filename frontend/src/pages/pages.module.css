@@ -101,3 +101,68 @@ details > summary {
   color: #ffb84d;
   font-weight: 700;
 }
+
+/* ------------------------------------------------------- overview to-do (3j3) */
+.todo {
+  margin: var(--space-2) 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.todo li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding: var(--space-3) 0;
+  border-bottom: 1px solid var(--color-line);
+}
+
+.todo li:last-child {
+  border-bottom: 0;
+}
+
+.todo li > div {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.gymFacts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-6);
+  margin: var(--space-2) 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.gymFacts a {
+  color: var(--color-text);
+  font-weight: 700;
+}
+
+/* ---------------------------------------------------- settings save bar (3j3) */
+.saveBar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.saveBarOn {
+  position: sticky;
+  bottom: 0;
+  z-index: 5;
+  justify-content: space-between;
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid var(--color-accent);
+  border-radius: var(--radius);
+  background: var(--color-surface-3);
+}
+
+@media (width < 800px) {
+  .saveBarOn {
+    bottom: calc(var(--bottom-nav-h) + env(safe-area-inset-bottom) + var(--space-2));
+  }
+}

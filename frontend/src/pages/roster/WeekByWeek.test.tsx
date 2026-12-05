@@ -92,7 +92,7 @@ describe('Week by week (FR-22a)', () => {
     const user = userEvent.setup()
     renderApp('/week?week=2027-02-08')
     expect(await screen.findByRole('heading', { name: 'Plan this week' })).toBeDefined()
-    expect(screen.getByRole('columnheader', { name: 'Not planned yet' })).toBeDefined()
+    expect(screen.getByText('Not planned yet')).toBeDefined()
 
     await user.click(await screen.findByRole('button', { name: 'Copy last week as it is' }))
     expect(await screen.findByText(/^Copied the week of 01\/02 into this week: \d+ shifts\.$/))

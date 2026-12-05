@@ -1,10 +1,14 @@
 import { useState } from 'react'
 import { Link, useSearchParams } from 'react-router'
+import { api } from '../../api/endpoints'
 import {
+  errorMessage,
+  keys,
   useEmployees,
   useHolidays,
   useLeave,
   useLeaveBalances,
+  useSave,
   useSettings,
 } from '../../api/queries'
 import type { Employee, LeaveRecord, PublicHoliday } from '../../api/types.gen'
@@ -22,6 +26,7 @@ import {
   weekdayOf,
 } from '../../lib/leave'
 import { Badge, Button, Card, Notice, PageHeader, QueryState } from '../../ui'
+import { Stepper } from '../../ui/forms'
 import { LeaveForm, type LeaveDraft } from './LeaveForm'
 import s from './leave.module.css'
 
@@ -381,9 +386,17 @@ function Balances({
     return e.active !== false || (b && Object.values(b.byType).some(Boolean))
   })
   const anyAllowance = rows.some((e) => byId.get(e.id)?.allowance !== null)
+  const missing = rows.filter((e) => e.active !== false && byId.get(e.id)?.allowance == null)
   return (
     <section className={s.section} aria-labelledby="balances-title">
       <h2 id="balances-title">Balances {year}</h2>
+      {balances.data && missing.length > 0 && (
+        <AllowanceForAll
+          year={year}
+          employees={missing}
+          everyone={missing.length === rows.length}
+        />
+      )}
       {!balances.data ? (
         <QueryState isPending={!balances.error} error={balances.error} />
       ) : (
@@ -410,15 +423,19 @@ function Balances({
                         <Link to={`/employees/${e.id}`}>{e.name}</Link>
                       </th>
                       <td>
-                        {b.allowance ?? (
-                          <Link
-                            to={`/employees/${e.id}`}
-                            className={s.setLink}
-                            aria-label={`Set ${e.name}’s allowance`}
-                          >
-                            Set
-                          </Link>
-                        )}
+                        {/* nobody has one yet: the form above sets them all at once */}
+                        {b.allowance ??
+                          (anyAllowance ? (
+                            <Link
+                              to={`/employees/${e.id}`}
+                              className={s.setLink}
+                              aria-label={`Set ${e.name}’s allowance`}
+                            >
+                              Set
+                            </Link>
+                          ) : (
+                            '–'
+                          ))}
                       </td>
                       <td>{b.used}</td>
                       <td className={b.remaining !== null && b.remaining < 0 ? s.over : undefined}>
@@ -436,10 +453,55 @@ function Balances({
             Days counted {basis === 5 ? 'Monday to Friday' : 'Monday to Saturday'} (change it in
             Settings); public holidays inside leave don’t count. Only annual leave uses the
             allowance.
-            {!anyAllowance && ' Set each trainer’s allowance on their page to see what is left.'}
+            {anyAllowance && ' A different allowance for one trainer: set it on their page.'}
           </p>
         </>
       )}
     </section>
+  )
+}
+
+/** One allowance for every trainer who has none yet, instead of setting each by hand. */
+function AllowanceForAll({
+  year,
+  employees,
+  everyone,
+}: {
+  year: number
+  employees: Employee[]
+  everyone: boolean
+}) {
+  const [days, setDays] = useState(20)
+  const save = useSave(
+    () =>
+      Promise.all(
+        employees.map((e) =>
+          api.employees.put({ ...e, leaveAllowance: { ...e.leaveAllowance, [year]: days } }),
+        ),
+      ),
+    [keys.employees, keys.leaveBalance],
+  )
+  return (
+    <form
+      className={s.allowanceAll}
+      aria-label="Annual-leave allowance"
+      onSubmit={(ev) => {
+        ev.preventDefault()
+        save.mutate(undefined)
+      }}
+    >
+      <span>
+        {everyone
+          ? `How many days of annual leave does each trainer get in ${year}?`
+          : `${employees.length} ${employees.length === 1 ? 'trainer has' : 'trainers have'} no allowance for ${year} yet.`}
+      </span>
+      <Stepper label="Days per year" value={days} onChange={setDays} max={60} />
+      <Button type="submit" variant="secondary" disabled={save.isPending}>
+        {everyone
+          ? 'Set for everyone'
+          : `Set for ${employees.length === 1 ? 'them' : `these ${employees.length}`}`}
+      </Button>
+      {save.error && <span className={s.over}>{errorMessage(save.error)}</span>}
+    </form>
   )
 }

@@ -66,7 +66,7 @@ export function MonthPage({ today: fixedToday }: { today?: string }) {
       <PageHeader
         compact
         title="Month"
-        description="The whole planning month: every trainer, every day, and whether each day has enough people."
+        description="The whole month at a glance. Click a shift or a week to change it on its week."
         actions={
           <>
             {canPlan && !panelOpen && (
@@ -190,8 +190,8 @@ export function MonthPage({ today: fixedToday }: { today?: string }) {
           onSelectDay={(day) => go({ day })}
           compare={shownCompare}
           onCompare={(c) => setCompare(c && { ...c, month })}
-          onRequest={(c) =>
-            navigate(`/week?week=${mondayOf(c.date)}&request=${c.employeeId}~${c.date}`)
+          onOpenCell={(c) =>
+            navigate(`/week?week=${mondayOf(c.date)}&cell=${c.employeeId}~${c.date}`)
           }
         />
       )}

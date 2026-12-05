@@ -203,6 +203,8 @@ Each rule has a type, parameters, an optional date range, and a **Hard / Prefere
   - per-person totals column
   - a per-day **coverage row** that turns red when any hour is below minimum. Selecting it opens that day's hourly breakdown.
 - FR-26: **Week view:** the same grid for 6 days. This is the unit that gets published and shared. On a phone it's the default view, and the user swipes between weeks.
+
+  **Where work happens (3j3):** the Week view is the workspace: plan, edit, swap, cover, fix and publish all happen there. The Month view is a read-only overview of the planning month. Clicking a shift or a week's status opens it on its week, ready to change, and the month can still be planned or re-planned in one go from there. Next to the week's dates, a status label says where the week stands (not planned yet / draft, not shared yet / changed since published / published), with one yellow Publish button at the top. Screens show what needs attention and keep what's fine quiet: mornings and evenings are tinted apart, days off are faint, a total stands out only when it is off the contract, the legend lists only what is on screen, and an empty week says "Nothing planned yet" rather than "No rule is broken".
 - FR-27: **Publish week:** freezes that week as an immutable `Publication` (version n). Editing a published week creates a new draft of that week. Publishing again creates version n+1 and highlights **what changed since the last share**, so the manager can tell the affected people.
 - FR-28: **Share:**
   - roster image (PNG): name × day → hours / ΡΕΠΟ / ΑΔΕΙΑ / AWAY, sized to read on a phone, with the cells changed since the previous version outlined. On a phone, **Share…** opens the share sheet (WhatsApp and so on).
@@ -213,6 +215,8 @@ Each rule has a type, parameters, an optional date range, and a **Hard / Prefere
 - FR-29: **History:** all plan versions and publications are kept.
 
 ### 6.8 Phone workflow (must work well on an iPhone)
+The Overview opens with today and a short **to-do list**: this week and next week, each with where it stands, the days below the minimum still to come (with **Fix**), and one button for the next step (Plan it / Publish / Publish changes). Near the end of a month it adds the next month to plan.
+
 On the phone the manager can:
 
 - see today and this week

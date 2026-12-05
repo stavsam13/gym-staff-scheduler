@@ -14,6 +14,7 @@ function withWeek(): MockDb {
 }
 
 const card = (label: string) => screen.getByText(label, { selector: 'span' }).closest('section')!
+const todo = (label: string) => screen.getByRole('listitem', { name: label })
 
 describe('Overview: today and this week (PRD §6.8)', () => {
   beforeEach(() => vi.useFakeTimers({ toFake: ['Date'], now: new Date('2027-02-02T10:00:00') }))
@@ -28,25 +29,67 @@ describe('Overview: today and this week (PRD §6.8)', () => {
     const name = db.employees.find((e) => e.id === first.employeeId)!.name
     expect(within(today).getAllByText(name).length).toBeGreaterThan(0)
     expect(within(today).getByRole('heading', { name: 'Morning' })).toBeDefined()
-    expect(
-      within(card('This week')).getByText('Planned, not shared with the team yet.'),
-    ).toBeDefined()
-    expect(within(card('This week')).getByRole('link', { name: 'Open and publish' })).toBeDefined()
-    expect(within(card('February 2027')).getByText('1 of 4 weeks planned.')).toBeDefined()
+    // the to-do list: this week waits to be shared, next week to be planned
+    expect(within(todo('This week')).getByText('Draft, not shared with the team yet')).toBeDefined()
+    expect(within(todo('This week')).getByRole('link', { name: 'Publish' })).toHaveProperty(
+      'href',
+      expect.stringContaining('/week?week=2027-02-01'),
+    )
+    expect(within(todo('Next week')).getByText('Not planned yet')).toBeDefined()
+    expect(within(todo('Next week')).getByRole('link', { name: 'Plan it' })).toHaveProperty(
+      'href',
+      expect.stringContaining('/week?week=2027-02-08'),
+    )
+  })
+
+  it('points to the days below the minimum', async () => {
+    const db = withDb(createDb())
+    // one trainer on Wednesday: the planned week is short every open day from today
+    db.plans['2027-02'] = [
+      planVersion(
+        db,
+        '2027-02',
+        [{ employeeId: 'e01', date: '2027-02-03', start: '07:00', end: '15:00' }],
+        'edit',
+      ),
+    ]
+    renderApp('/')
+    const row = await screen.findByRole('listitem', { name: 'This week' })
+    expect(within(row).getByText(/^Below the minimum: Tue 02\/02, Wed 03\/02/)).toBeDefined()
+    expect(within(row).getByRole('link', { name: 'Fix' })).toHaveProperty(
+      'href',
+      expect.stringContaining('/week?week=2027-02-01&day=2027-02-02'),
+    )
+  })
+
+  it('looks ahead to the next month to plan near the end of a month', async () => {
+    vi.setSystemTime(new Date('2027-02-20T10:00:00'))
+    withWeek()
+    renderApp('/')
+    const row = await screen.findByRole('listitem', { name: 'March 2027' })
+    expect(within(row).getByText('Not planned yet')).toBeDefined()
+    expect(within(row).getByRole('link', { name: 'Plan' })).toHaveProperty(
+      'href',
+      expect.stringContaining('/month?month=2027-03'),
+    )
   })
 
   it('says when the week is shared', async () => {
     const db = withWeek()
     db.publications.push(fakePublication(db, db.plans['2027-02'][0], '2027-02-01'))
     renderApp('/')
-    expect(await screen.findByText('Shared with the team (version 1).')).toBeDefined()
+    expect(
+      within(await screen.findByRole('listitem', { name: 'This week' })).getByText(
+        '✓ Shared with the team',
+      ),
+    ).toBeDefined()
   })
 
   it('says when nothing is planned yet', async () => {
     withDb(createDb())
     renderApp('/')
     expect(await screen.findByText('Today isn’t planned yet.')).toBeDefined()
-    expect(within(card('This week')).getByRole('link', { name: 'Plan this week' })).toBeDefined()
+    expect(within(todo('This week')).getByRole('link', { name: 'Plan it' })).toBeDefined()
   })
 })
 

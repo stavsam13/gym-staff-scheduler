@@ -20,6 +20,7 @@ export function PlanWarnings({
   violations,
   onShowCell,
   onShowDay,
+  onFindCover,
   edited = false,
 }: {
   dates: string[]
@@ -28,6 +29,8 @@ export function PlanWarnings({
   violations: Violation[] | undefined
   onShowCell?: (employeeId: string, date: string) => void
   onShowDay: (date: string) => void
+  /** "Find someone" for a day below the minimum; left out where the plan can't change. */
+  onFindCover?: (date: string) => void
   edited?: boolean
 }) {
   const inView = new Set(dates)
@@ -36,6 +39,7 @@ export function PlanWarnings({
   // understaffing is listed day by day under "Below the minimum" already
   const other = shown.filter((v) => v.severity !== 'hard' && v.code !== 'UNDERSTAFFED')
   const planned = plannedWeeks(assignments)
+  const anyPlanned = dates.some((d) => planned.has(mondayOf(d)))
   const short = dates
     .filter((d) => planned.has(mondayOf(d)))
     .map((d) => ({
@@ -44,7 +48,8 @@ export function PlanWarnings({
     }))
     .filter((d) => d.missing > 0)
   // the planner's notes describe the saved version, not unsaved edits
-  const notes = edited ? [] : (data.plan.result?.explanations ?? [])
+  // and only make sense next to a plan: none for weeks not planned yet
+  const notes = edited || !anyPlanned ? [] : (data.plan.result?.explanations ?? [])
 
   const list = (items: Violation[]) => (
     <ul className={s.warnList}>
@@ -67,8 +72,9 @@ export function PlanWarnings({
   return (
     <section className={s.warnings} aria-labelledby="warnings-title">
       <h2 id="warnings-title">Warnings</h2>
-      {violations === undefined && <p className={s.dim}>Checking…</p>}
-      {violations !== undefined && !hard.length && !other.length && !short.length && (
+      {!anyPlanned && <p className={s.dim}>Nothing planned yet.</p>}
+      {anyPlanned && violations === undefined && <p className={s.dim}>Checking…</p>}
+      {anyPlanned && violations !== undefined && !hard.length && !other.length && !short.length && (
         <p className={s.dim}>No rule is broken and every hour has its minimum.</p>
       )}
       {hard.length > 0 && (
@@ -94,7 +100,18 @@ export function PlanWarnings({
                 <button type="button" className={s.linkButton} onClick={() => onShowDay(d.date)}>
                   {day(d.date)}
                 </button>{' '}
-                <span className={s.missing}>−{d.missing}h</span>
+                <span className={s.missing}>
+                  {d.missing} trainer-{d.missing === 1 ? 'hour' : 'hours'} short
+                </span>
+                {onFindCover && (
+                  <Button
+                    variant="ghost"
+                    aria-label={`Find someone for ${day(d.date)}`}
+                    onClick={() => onFindCover(d.date)}
+                  >
+                    Find someone
+                  </Button>
+                )}
               </li>
             ))}
           </ul>

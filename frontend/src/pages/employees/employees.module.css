@@ -271,3 +271,24 @@
 .over {
   color: #ff8a8a !important;
 }
+
+/* the row is one big target; its own links sit above the stretched one */
+.row {
+  position: relative;
+}
+
+.row:hover {
+  background: var(--color-surface-3);
+}
+
+.rowLink::after {
+  position: absolute;
+  inset: 0;
+  content: '';
+}
+
+.aboveRow {
+  position: relative;
+  z-index: 1;
+  color: var(--color-text-dim);
+}

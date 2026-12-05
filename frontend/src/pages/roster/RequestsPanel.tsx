@@ -110,6 +110,17 @@ export function RequestsPanel({
     onDone()
   }
 
+  // nothing asked this week: one quiet line instead of a box above the grid
+  if (requests.length === 0 && !form && !added)
+    return (
+      <section ref={ref} className={s.requestsQuiet} aria-label="Change requests">
+        <span>Did a trainer ask for a change this week?</span>
+        <Button variant="ghost" onClick={() => setForm(newForm())}>
+          Add a request
+        </Button>
+      </section>
+    )
+
   return (
     <section ref={ref} className={s.requests} aria-label="Change requests">
       <div className={s.requestsHead}>

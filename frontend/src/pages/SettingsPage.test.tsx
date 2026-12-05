@@ -34,7 +34,7 @@ describe('Settings', () => {
     const db = withDb(createDb())
     const user = userEvent.setup()
     renderApp('/settings')
-    await user.click(await screen.findByRole('switch', { name: /Protect peak hours/ }))
+    await user.click(await screen.findByRole('switch', { name: /Keep a minimum in busy hours/ }))
     expect(screen.queryByLabelText('From')).toBeNull()
     await user.click(screen.getByRole('button', { name: 'Save settings' }))
     await screen.findByText('Settings saved.')

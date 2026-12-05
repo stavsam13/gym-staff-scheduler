@@ -64,7 +64,7 @@ describe('Generating and editing a plan', () => {
   it('edits a cell, warns live, and saves it as the next version', async () => {
     const db = withPlan()
     const user = userEvent.setup()
-    renderApp('/month')
+    renderApp('/week?week=2027-02-08')
     await user.click(await cellButton(/^Petros, Wed 10\/02: day off/))
     const shift = within(editBar()).getByLabelText('Shift')
     expect(within(editBar()).getByText('Petros · Wed 10/02')).toBeDefined()
@@ -82,8 +82,8 @@ describe('Generating and editing a plan', () => {
       ),
     ).toBeDefined()
 
-    // lock Manos's Monday, then save anyway: warnings never block
-    await user.click(await cellButton(/^Manos, Mon 01\/02/))
+    // lock Manos's Tuesday, then save anyway: warnings never block
+    await user.click(await cellButton(/^Manos, Tue 09\/02/))
     await user.click(within(editBar()).getByRole('switch', { name: /Locked/ }))
     expect(within(editBar()).getByText('3 unsaved changes')).toBeDefined()
     await user.click(within(editBar()).getByRole('button', { name: 'Save as version 2' }))
@@ -94,7 +94,7 @@ describe('Generating and editing a plan', () => {
     const v2 = db.plans['2027-02'][1]
     expect(v2).toMatchObject({ version: 2, basedOn: 1, source: 'edit' })
     expect(
-      v2.assignments.find((a) => a.employeeId === 'e01' && a.date === '2027-02-01'),
+      v2.assignments.find((a) => a.employeeId === 'e01' && a.date === '2027-02-09'),
     ).toMatchObject({
       locked: true,
     })
@@ -105,15 +105,23 @@ describe('Generating and editing a plan', () => {
   it('discards unsaved changes', async () => {
     const db = withPlan()
     const user = userEvent.setup()
-    renderApp('/month')
+    renderApp('/week?week=2027-02-01')
     await user.click(await cellButton(/^Manos, Mon 01\/02/))
     await user.selectOptions(within(editBar()).getByLabelText('Shift'), '')
     expect(within(editBar()).getByText('1 unsaved change')).toBeDefined()
-    expect(screen.getByRole('button', { name: 'Re-plan…' })).toHaveProperty('disabled', true)
     await user.click(within(editBar()).getByRole('button', { name: 'Discard' }))
     await user.click(within(editBar()).getByRole('button', { name: 'Done' }))
     expect(screen.queryByRole('region', { name: 'Edit the plan' })).toBeNull()
     expect(db.plans['2027-02']).toHaveLength(1)
+  })
+
+  it('keeps the Month read-only: a click opens the shift on its week', async () => {
+    withPlan()
+    const user = userEvent.setup()
+    renderApp('/month')
+    await user.click(await cellButton(/^Manos, Tue 09\/02/))
+    expect(await screen.findByRole('heading', { name: '08/02–13/02/2027' })).toBeDefined()
+    expect(within(editBar()).getByText('Manos · Tue 09/02')).toBeDefined()
   })
 
   it('re-plans from a day and shows what changed', async () => {

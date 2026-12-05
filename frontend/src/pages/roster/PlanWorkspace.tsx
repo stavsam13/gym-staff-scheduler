@@ -15,7 +15,7 @@ import { cellKey, dropMessage, dropProblems, useDropTargets, type DragSource } f
 import { EditBar } from './EditBar'
 import type { RosterData } from './plan'
 import { PlanWarnings } from './PlanWarnings'
-import { RosterGrid, RosterLegend } from './RosterGrid'
+import { RosterGrid } from './RosterGrid'
 import type { PlanEditor } from './usePlanEditor'
 import s from './roster.module.css'
 
@@ -38,6 +38,8 @@ export function PlanWorkspace({
   lastWeek,
   onLastWeek,
   onRequest,
+  onOpenCell,
+  initialCell = null,
 }: {
   month: string
   caption: string
@@ -55,8 +57,12 @@ export function PlanWorkspace({
   onLastWeek?: (open: boolean) => void
   /** Add a change request for a person and day (FR-22b). */
   onRequest?: (cell: { employeeId: string; date: string }) => void
+  /** Read-only grid (Month): a click opens the cell on its week instead of editing here. */
+  onOpenCell?: (cell: { employeeId: string; date: string }) => void
+  /** Open the editor on this cell (from a click on the Month). */
+  initialCell?: { employeeId: string; date: string } | null
 }) {
-  const [cell, setCell] = useState<{ employeeId: string; date: string } | null>(null)
+  const [cell, setCell] = useState(initialCell)
   const [cover, setCover] = useState<CoverQuestion | null>(null)
   const [used, setUsed] = useState<string | null>(null)
   const [moving, setMoving] = useState<DragSource | null>(null)
@@ -173,7 +179,14 @@ export function PlanWorkspace({
       ),
       onCancel: moving.mode === 'pick' ? stopMoving : undefined,
     }
+  const findCover = (date: string) => {
+    const slot = bestSlot(date, data, editor.assignments)
+    setCell(null)
+    setUsed(null)
+    setCover({ date, shift: slot && `${slot.start}-${slot.end}` })
+  }
   const open = (employeeId: string, date: string) => {
+    if (onOpenCell) return onOpenCell({ employeeId, date })
     setCell({ employeeId, date })
     document.querySelector(`.${s.editBar}`)?.scrollIntoView?.({ block: 'nearest' })
   }
@@ -275,27 +288,26 @@ export function PlanWorkspace({
               : open(employeeId, date)
         }
         changed={highlighted}
-        drop={{
-          source: moving,
-          targets: drops.targets,
-          onStart: (employeeId, date) => startMoving(employeeId, date, 'drag'),
-          onDrop: (employeeId, date) => void dropOn(employeeId, date),
-          // a drag that ends without a drop stops; a missed drop keeps its message
-          onEnd: () => setMoving((m) => (m?.mode === 'drag' ? null : m)),
-        }}
+        drop={
+          onOpenCell
+            ? undefined
+            : {
+                source: moving,
+                targets: drops.targets,
+                onStart: (employeeId, date) => startMoving(employeeId, date, 'drag'),
+                onDrop: (employeeId, date) => void dropOn(employeeId, date),
+                // a drag that ends without a drop stops; a missed drop keeps its message
+                onEnd: () => setMoving((m) => (m?.mode === 'drag' ? null : m)),
+              }
+        }
+        weekLinks={Boolean(onOpenCell)}
       />
-      <RosterLegend />
       {selectedDay && (
         <DayCoverage
           date={selectedDay}
           data={shown}
           onClose={() => onSelectDay(null)}
-          onFindCover={() => {
-            const slot = bestSlot(selectedDay, data, editor.assignments)
-            setCell(null)
-            setUsed(null)
-            setCover({ date: selectedDay, shift: slot && `${slot.start}-${slot.end}` })
-          }}
+          onFindCover={onOpenCell ? undefined : () => findCover(selectedDay)}
         />
       )}
       <PlanWarnings
@@ -305,6 +317,7 @@ export function PlanWorkspace({
         violations={editor.violations}
         onShowCell={open}
         onShowDay={(date) => onSelectDay(date)}
+        onFindCover={onOpenCell ? undefined : findCover}
         edited={editor.dirty}
       />
     </>

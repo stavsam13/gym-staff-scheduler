@@ -7,7 +7,7 @@ import { addDays, currentWeek, weekDates } from '../../lib/roster'
 import { useSwipe } from '../../lib/useSwipe'
 import { Button, Notice, PageHeader, QueryState } from '../../ui'
 import type { Compare } from './useDiff'
-import { latestPublications, versionLine, weekStatus } from './plan'
+import { latestPublications, versionLine } from './plan'
 import { CopyNotice, JobNotices, type Finished } from './PlanNotices'
 import { PlanPanel } from './PlanPanel'
 import { PlanWorkspace } from './PlanWorkspace'
@@ -18,6 +18,7 @@ import { useGeneration } from './useGeneration'
 import { usePlanEditor } from './usePlanEditor'
 import { useWeekBefore } from './useWeekBefore'
 import { useRoster } from './useRoster'
+import { weekState } from './weekState'
 import s from './roster.module.css'
 
 const MONDAY = /^\d{4}-\d{2}-\d{2}$/
@@ -49,6 +50,11 @@ export function WeekPage({ today: fixedToday }: { today?: string }) {
     const [employeeId, date] = (params.get('request') ?? '').split('~')
     return employeeId && dates.includes(date) ? { employeeId, date, n: 0 } : null
   })
+  // a cell clicked on the Month opens here, ready to change (?cell=id~date)
+  const [initialCell] = useState(() => {
+    const [employeeId, date] = (params.get('cell') ?? '').split('~')
+    return employeeId && dates.includes(date) ? { employeeId, date } : null
+  })
   // read when the job ends, so a ref: the callback was made before the click
   const replanning = useRef(false)
   const generation = useGeneration(month, (job, _base, request) => {
@@ -71,6 +77,7 @@ export function WeekPage({ today: fixedToday }: { today?: string }) {
   const publication = published.get(week)
   const planned = plannedWeeks(editor.assignments).has(week)
   const staffed = roster.employees?.some((e) => e.active !== false) ?? false
+  const status = weekState(publication, planned, editor.assignments, editor.dirty)
   const showPanel =
     Boolean(data) && staffed && !planned && !publication && !generation.busy && !editor.dirty
 
@@ -102,15 +109,9 @@ export function WeekPage({ today: fixedToday }: { today?: string }) {
             {shortDate(dates[0])}–{shortDate(dates[5])}/{dates[5].slice(0, 4)}
           </h2>
           <p className={s.sub}>
-            {data && (
-              <>
-                <span className={publication ? s.published : planned ? s.draft : s.notPlanned}>
-                  {weekStatus(publication, planned)}
-                </span>
-                {' · '}
-                {versionLine(data.plan)} of{' '}
-              </>
-            )}
+            {data && <span className={`${s.statusPill} ${status.className}`}>{status.label}</span>}
+            {data && planned && <> {versionLine(data.plan)} of </>}
+            {(!data || !planned) && ' '}
             <Link to={`/month?month=${month}`}>{monthName(month)}</Link>
           </p>
         </div>
@@ -137,7 +138,7 @@ export function WeekPage({ today: fixedToday }: { today?: string }) {
           </Button>
           {data && planned && (
             <Button
-              variant="ghost"
+              variant={status.upToDate ? 'secondary' : 'primary'}
               className={s.navWide}
               onClick={() =>
                 document
@@ -145,7 +146,7 @@ export function WeekPage({ today: fixedToday }: { today?: string }) {
                   ?.scrollIntoView?.({ block: 'start', behavior: 'smooth' })
               }
             >
-              {publication ? 'Share' : 'Publish'}
+              {status.upToDate ? 'Share' : publication ? 'Publish changes' : 'Publish'}
             </Button>
           )}
         </div>
@@ -244,6 +245,7 @@ export function WeekPage({ today: fixedToday }: { today?: string }) {
               if (!open && params.get('compare')) go({ compare: null })
             }}
             onRequest={(c) => setRequestStart((r) => ({ ...c, n: (r?.n ?? 0) + 1 }))}
+            initialCell={initialCell}
           />
           <p className={s.swipeHint}>Swipe the grid left or right for the next or previous week.</p>
         </div>

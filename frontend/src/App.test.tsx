@@ -33,7 +33,7 @@ describe('App', () => {
     expect(within(nav).getByRole('link', { name: 'Month' }).getAttribute('aria-current')).toBe(
       'page',
     )
-    expect(screen.getByText('Coming in 3f–3g')).toBeDefined()
+    expect(await screen.findByText(/There is no plan for/)).toBeDefined()
   })
 
   it('shows API errors with a retry', async () => {

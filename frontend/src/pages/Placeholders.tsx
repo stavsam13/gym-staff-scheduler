@@ -22,34 +22,6 @@ function Placeholder({
   )
 }
 
-export const MonthPage = () => (
-  <Placeholder
-    title="Month"
-    description="Plan the whole month on the laptop."
-    job="3f–3g"
-    items={[
-      'Roster grid: trainers × days, with week separators and per-person totals',
-      'Coverage row that turns red when an hour is below the minimum',
-      'Generate and re-plan, with what changed',
-      'Edit, lock and unlock shifts, with live warnings',
-    ]}
-  />
-)
-
-export const WeekPage = () => (
-  <Placeholder
-    title="Week"
-    description="The week you publish and share."
-    job="3f, 3h–3j"
-    items={[
-      'Monday to Saturday grid; swipe between weeks on the phone',
-      '“Who can cover?” when someone is out',
-      'Publish the week, see what changed since the last share',
-      'Roster image (PNG), print and CSV',
-    ]}
-  />
-)
-
 export const SetupPage = () => (
   <Placeholder
     title="Setup"

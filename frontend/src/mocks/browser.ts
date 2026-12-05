@@ -1,10 +1,14 @@
 import { setupWorker } from 'msw/browser'
+import { isoDate } from '../lib/format'
 import { createDb } from './db'
+import { addDemoData } from './demo'
 import { handlers } from './handlers'
 
 /** Serve the API from the browser (development without AWS). */
 export async function startMockApi(): Promise<void> {
-  const worker = setupWorker(...handlers(createDb()))
+  const db = createDb()
+  addDemoData(db, isoDate(new Date()))
+  const worker = setupWorker(...handlers(db))
   await worker.start({
     serviceWorker: { url: `${import.meta.env.BASE_URL}mockServiceWorker.js` },
     onUnhandledFrame: 'bypass',

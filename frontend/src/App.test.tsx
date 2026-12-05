@@ -12,9 +12,9 @@ describe('App', () => {
     renderApp('/')
     expect(await screen.findByRole('heading', { name: 'Overview' })).toBeDefined()
     expect(await screen.findByText('11 × 8h, 2 × 7h, 2 × 6h')).toBeDefined()
-    expect(screen.getByText('Mon–Fri 07:00–23:00')).toBeDefined()
-    expect(screen.getByText('Sat 10:00–18:00')).toBeDefined()
-    expect(await screen.findByRole('link', { name: 'Plan the month' })).toBeDefined()
+    expect(screen.getByText(/^Mon–Fri 07:00–23:00 · Sat 10:00–18:00/)).toBeDefined()
+    expect(await screen.findByRole('link', { name: '15 trainers' })).toBeDefined()
+    expect((await screen.findAllByRole('link', { name: 'Plan it' })).length).toBeGreaterThan(0)
   })
 
   it('offers setup when there are no trainers yet', async () => {

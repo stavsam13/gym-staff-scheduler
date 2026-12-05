@@ -341,6 +341,7 @@ GET                /jobs/{jobId}                   → { status, planRef?, error
 GET                /plans/{month}                  (versions + head)
 GET/PUT            /plans/{month}/v/{n}            (read / save manual edits as new version)
 POST               /plans/{month}/v/{n}/validate   → hard-rule violations + warnings
+POST               /plans/{month}/check            → the same for unsaved edits (body: assignments), so the grid warns while editing
 POST               /plans/{month}/v/{n}/cover      body: { date, shift | employeeId, markUnavailable?, showAll? } → ranked candidates
 GET                /plans/{month}/v/{n}/diff?from={m}
 POST               /plans/{month}/v/{n}/weeks/{weekStart}/publish → publication

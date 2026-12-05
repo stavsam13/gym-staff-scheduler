@@ -532,6 +532,12 @@ def edit_plan(month: str, version: str) -> Response[str]:
     return ok(plan, 201)
 
 
+@app.post("/plans/<month>/check")
+def check_plan(month: str) -> Response[str]:
+    edit = parse(PlanEdit)
+    return ok(planning.check_unsaved(repo(), month_arg(month), edit.assignments))
+
+
 @app.post("/plans/<month>/v/<version>/validate")
 def validate_plan(month: str, version: str) -> Response[str]:
     return ok(planning.validate(repo(), _plan(month, version)))

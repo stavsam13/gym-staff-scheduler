@@ -2,20 +2,17 @@
  * A stand-in for the solver in the mock API. The real planner (CP-SAT) runs in the
  * backend; this greedy fill only has to look like a plan: it respects leave, away days,
  * closed days, each trainer's days per week and shift length, and puts people where the
- * staffing curve is emptiest. It knows nothing about rest, fairness or limitations.
+ * staffing curve is emptiest. Like the real one it keeps locked shifts and published
+ * weeks, and a re-plan keeps what still works. It knows nothing about rest, fairness or
+ * limitations.
  */
-import type {
-  Assignment,
-  EmployeeSummary,
-  PlanVersion,
-  Publication,
-  Shortfall,
-} from '../api/types.gen'
+import type { Assignment, PlanVersion, Publication } from '../api/types.gen'
 import { eachDay, weekdayOf } from '../lib/leave'
 import {
+  addDays,
   cellOf,
   coverage,
-  hoursOf,
+  mondayOf,
   mondaysOf,
   planningDates,
   slotsFor,
@@ -23,106 +20,153 @@ import {
 } from '../lib/roster'
 import { minutesOf, shiftHours } from '../lib/staffing'
 import type { MockDb } from './db'
+import { fakeCheck } from './fakeCheck'
 
 const free = (db: MockDb, employeeId: string, date: string) =>
   cellOf(employeeId, date, [], db.leave, db.rules).kind === 'off'
 
-export function fakeAssignments(db: MockDb, month: string): Assignment[] {
-  const out: Assignment[] = []
+/** Fill every week of ``month`` around the ``fixed`` assignments. */
+export function fakeAssignments(
+  db: MockDb,
+  month: string,
+  fixed: Assignment[] = [],
+  shuffle = 0,
+): Assignment[] {
+  const out: Assignment[] = [...fixed]
   const staff = db.employees.filter((e) => e.active !== false)
+  const taken = (id: string, d: string) => out.some((a) => a.employeeId === id && a.date === d)
   mondaysOf(month).forEach((monday, week) => {
     const days = weekDates(monday)
     const slots = Object.fromEntries(
       days.map((d) => [d, slotsFor(d, db.staffingCurve, db.overrides)]),
     )
     const need = (d: string) => slots[d].reduce((sum, s) => sum + s.minStaff, 0) || 0
-    const given: Record<string, number> = Object.fromEntries(days.map((d) => [d, 0]))
+    const given: Record<string, number> = Object.fromEntries(
+      days.map((d) => [d, out.filter((a) => a.date === d).length * 8]),
+    )
     // a different trainer goes first each week, so nobody always gets the leftovers
-    const order = staff.map((_, i) => staff[(i + week * 4) % staff.length])
+    const order = staff.map((_, i) => staff[(i + week * 4 + shuffle) % staff.length])
     for (const e of order) {
       const shifts = (d: string) =>
         db.shiftTypes.filter(
           (st) => st.weekdays.includes(weekdayOf(d)) && shiftHours(st) === e.contractHours,
         )
-      const open = days.filter((d) => need(d) > 0 && free(db, e.id, d) && shifts(d).length)
+      const already = days.filter((d) => taken(e.id, d)).length
+      // like the contract: leave on Mon–Fri (or Mon–Sat) lowers the days owed that week
+      const basis = db.settings.leaveCountingBasis ?? 5
+      const onLeave = days.filter(
+        (d) => weekdayOf(d) < basis && cellOf(e.id, d, [], db.leave, []).kind === 'leave',
+      ).length
+      const owed = Math.max(0, (e.daysPerWeek ?? 5) - onLeave)
+      const open = days.filter(
+        (d) => need(d) > 0 && free(db, e.id, d) && !taken(e.id, d) && shifts(d).length,
+      )
       const picked = open
         .sort((a, b) => given[a] / need(a) - given[b] / need(b))
-        .slice(0, e.daysPerWeek ?? 5)
+        .slice(0, Math.max(0, owed - already))
       for (const d of picked) {
         const today = out.filter((a) => a.date === d)
         // the shift that fills the most still-missing hours
-        const gap = (st: { start: string; end: string }) =>
+        const filled = (st: { start: string; end: string }) =>
           coverage(d, [...today, { ...st, date: d, employeeId: e.id }], slots[d]).reduce(
             (sum, h) => sum + Math.min(h.onDuty.length, h.required),
             0,
           )
-        const best = shifts(d).sort((a, b) => gap(b) - gap(a))[0]
+        // keep the 11h rest with the shifts already placed the day before and after
+        const minRest = (db.settings.minRestHours ?? 11) * 60
+        const mine = (day: string) => out.find((a) => a.employeeId === e.id && a.date === day)
+        const before = mine(addDays(d, -1))
+        const after = mine(addDays(d, 1))
+        const rested = shifts(d).filter(
+          (st) =>
+            (!before || 24 * 60 + minutesOf(st.start) - minutesOf(before.end) >= minRest) &&
+            (!after || 24 * 60 + minutesOf(after.start) - minutesOf(st.end) >= minRest),
+        )
+        const best = (rested.length ? rested : shifts(d)).sort((a, b) => filled(b) - filled(a))[0]
         out.push({ date: d, employeeId: e.id, start: best.start, end: best.end })
         given[d] += e.contractHours
       }
     }
   })
-  return out.sort((a, b) => a.date.localeCompare(b.date) || a.start.localeCompare(b.start))
+  return out.sort(
+    (a, b) =>
+      a.date.localeCompare(b.date) ||
+      a.start.localeCompare(b.start) ||
+      a.employeeId.localeCompare(b.employeeId),
+  )
 }
 
-/** A whole generated version, with the shortfalls and per-person summary of FR-20. */
-export function fakePlan(
+export interface SolveOptions {
+  base?: PlanVersion
+  /** Re-plan: keep everything before this day. */
+  fromDate?: string
+}
+
+/** What a generate or re-plan job stores: the month's next version (FR-16, FR-22). */
+export function fakeSolve(db: MockDb, month: string, options: SolveOptions = {}): PlanVersion {
+  const { base, fromDate } = options
+  const versions = db.plans[month] ?? []
+  const published = new Set(
+    db.publications.filter((p) => p.month === month).map((p) => p.weekStart),
+  )
+  const active = new Set(db.employees.filter((e) => e.active !== false).map((e) => e.id))
+  const fixed = (base?.assignments ?? []).filter(
+    (a) =>
+      active.has(a.employeeId) &&
+      (a.locked || published.has(mondayOf(a.date)) || (fromDate && a.date < fromDate)),
+  )
+  // a re-plan prefers the previous plan: keep its shifts that still fit
+  const kept = fromDate
+    ? (base?.assignments ?? []).filter(
+        (a) => !fixed.includes(a) && active.has(a.employeeId) && free(db, a.employeeId, a.date),
+      )
+    : []
+  const assignments = fakeAssignments(db, month, [...fixed, ...kept], versions.length * 3)
+  return planVersion(db, month, assignments, fromDate ? 'replan' : 'generate', base?.version)
+}
+
+export function planVersion(
   db: MockDb,
   month: string,
+  assignments: Assignment[],
+  source: PlanVersion['source'],
+  basedOn: number | null = null,
   createdAt = new Date().toISOString(),
 ): PlanVersion {
-  const dates = planningDates(month)
-  const assignments = fakeAssignments(db, month)
-  const shortfalls: Shortfall[] = dates.flatMap((date) =>
-    coverage(date, assignments, slotsFor(date, db.staffingCurve, db.overrides))
-      .filter((h) => h.onDuty.length < h.required)
-      .map((h) => ({
-        date,
-        hour: h.hour,
-        required: h.required,
-        assigned: h.onDuty.length,
-        priority: h.priority,
-      })),
-  )
-  const summary: EmployeeSummary[] = db.employees.map((e) => {
-    const mine = assignments.filter((a) => a.employeeId === e.id)
-    return {
-      employeeId: e.id,
-      name: e.name,
-      days: mine.length,
-      hours: mine.reduce((sum, a) => sum + hoursOf(a), 0),
-      extraDays: 0,
-      leaveDays: dates.filter((d) => cellOf(e.id, d, [], db.leave, []).kind === 'leave').length,
-      mornings: mine.filter((a) => minutesOf(a.start) < 12 * 60).length,
-      nights: mine.filter((a) => minutesOf(a.end) >= 22 * 60).length,
-      saturdays: mine.filter((a) => weekdayOf(a.date) === 5).length,
-    }
-  })
-  const short = new Set(shortfalls.map((s) => s.date)).size
+  const check = fakeCheck(db, month, assignments)
+  const short = new Set(check.shortfalls.map((s) => s.date)).size
+  const explanations =
+    source === 'edit'
+      ? []
+      : [
+          'Made by the mock API’s simple fill, not the real planner.',
+          short
+            ? `${short} ${short === 1 ? 'day is' : 'days are'} below the minimum for at least one hour.`
+            : 'Every hour has its minimum.',
+        ]
   return {
     month,
-    version: 1,
-    basedOn: null,
-    source: 'generate',
+    version: (db.plans[month]?.at(-1)?.version ?? 0) + 1,
+    basedOn,
+    source,
     createdAt,
-    dates,
+    dates: planningDates(month),
     assignments,
     result: {
-      status: 'feasible',
-      solveSeconds: 0,
-      shortfalls,
-      summary,
-      violations: [],
+      status: source === 'edit' ? null : 'feasible',
+      solveSeconds: source === 'edit' ? null : 0,
+      shortfalls: check.shortfalls,
+      summary: check.summary,
+      violations: [...check.hard, ...check.warnings],
       extraDays: [],
-      explanations: [
-        'Made by the mock API’s simple fill, not the real planner.',
-        short
-          ? `${short} days are below the minimum for at least one hour.`
-          : 'Every hour has its minimum.',
-      ],
+      explanations,
     },
   }
 }
+
+/** A first generated version, as the demo data and tests use it. */
+export const fakePlan = (db: MockDb, month: string, createdAt?: string): PlanVersion =>
+  planVersion(db, month, fakeAssignments(db, month), 'generate', null, createdAt)
 
 /** Freeze one week of a version, like POST …/weeks/{monday}/publish. */
 export function fakePublication(

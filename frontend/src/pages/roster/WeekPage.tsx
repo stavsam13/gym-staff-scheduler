@@ -4,9 +4,10 @@ import { isoDate, monthName, shortDate } from '../../lib/format'
 import { weekdayOf } from '../../lib/leave'
 import { addDays, currentWeek, weekDates } from '../../lib/roster'
 import { Button, Notice, PageHeader, QueryState } from '../../ui'
-import { DayCoverage } from './DayCoverage'
+import type { Compare } from './useDiff'
 import { latestPublications, versionLine, weekStatus } from './plan'
-import { RosterGrid, RosterLegend } from './RosterGrid'
+import { PlanWorkspace } from './PlanWorkspace'
+import { usePlanEditor } from './usePlanEditor'
 import { useRoster } from './useRoster'
 import s from './roster.module.css'
 
@@ -22,6 +23,9 @@ export function WeekPage({ today: fixedToday }: { today?: string }) {
   const month = week.slice(0, 7)
   const dates = weekDates(week)
   const roster = useRoster(month, dates[0], dates[5])
+  const plan = roster.data?.plan ?? (roster.data === null ? null : undefined)
+  const editor = usePlanEditor(month, plan)
+  const [compare, setCompare] = useState<(Compare & { week: string }) | null>(null)
   const selected = dates.includes(params.get('day') ?? '') ? params.get('day') : null
   const publication = roster.data
     ? latestPublications(roster.data.publications).get(week)
@@ -83,24 +87,23 @@ export function WeekPage({ today: fixedToday }: { today?: string }) {
       {roster.data === undefined && <QueryState isPending={!roster.error} error={roster.error} />}
       {roster.data === null && (
         <Notice title={`There is no plan for this week yet.`}>
-          It belongs to the {monthName(month)} plan. Generating one comes in the next update (3g).
+          It belongs to the <Link to={`/month?month=${month}`}>{monthName(month)}</Link> plan:
+          generate it on the Month page.
         </Notice>
       )}
       {roster.data && (
-        <>
-          <RosterGrid
-            caption={`Roster for the week of ${shortDate(week)}`}
-            dates={dates}
-            data={roster.data}
-            today={today}
-            selectedDay={selected}
-            onSelectDay={(day) => go({ day })}
-          />
-          <RosterLegend />
-          {selected && (
-            <DayCoverage date={selected} data={roster.data} onClose={() => go({ day: null })} />
-          )}
-        </>
+        <PlanWorkspace
+          month={month}
+          caption={`Roster for the week of ${shortDate(week)}`}
+          dates={dates}
+          data={roster.data}
+          today={today}
+          editor={editor}
+          selectedDay={selected}
+          onSelectDay={(day) => go({ day })}
+          compare={compare?.week === week ? compare : null}
+          onCompare={(c) => setCompare(c && { ...c, week })}
+        />
       )}
     </>
   )

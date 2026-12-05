@@ -5,11 +5,17 @@
  */
 import { delay, http, HttpResponse, type HttpHandler } from 'msw'
 import type {
+  Assignment,
   Employee,
   EmployeeQuickAdd,
   LeaveBalance,
   LeaveRecord,
+  GenerateRequest,
+  Job,
   OverrideRecord,
+  PlanDiff,
+  PlanEdit,
+  ReplanRequest,
   Rule,
   Settings,
   ShiftType,
@@ -20,7 +26,10 @@ import { apiHref } from '../config'
 import { shortDate } from '../lib/format'
 import { clampToYear, countLeaveDays, overlapping } from '../lib/leave'
 import { nameKey } from '../lib/quickAdd'
+import { planningDates } from '../lib/roster'
 import { newId, type MockDb } from './db'
+import { fakeCheck } from './fakeCheck'
+import { fakeSolve, planVersion } from './fakePlan'
 
 const json = (body: unknown, status = 200) => HttpResponse.json(body as object, { status })
 const notFound = (what: string) => json({ message: `${what} not found` }, 404)
@@ -157,6 +166,75 @@ function leaveWarnings(db: MockDb, lv: LeaveRecord): string[] {
       warnings.push(`${year}: ${b.used} annual-leave days used, ${-b.remaining} over the allowance of ${b.allowance}`)
   }
   return warnings
+}
+
+// ---------------------------------------------------------------------- plans
+const findPlan = (db: MockDb, month: string, version: string) =>
+  (db.plans[month] ?? []).find((p) => p.version === Number(version))
+
+const sortAssignments = (list: Assignment[]) =>
+  [...list].sort(
+    (a, b) =>
+      a.date.localeCompare(b.date) ||
+      a.start.localeCompare(b.start) ||
+      a.employeeId.localeCompare(b.employeeId),
+  )
+
+function outsideMonth(month: string, assignments: Assignment[]): string | null {
+  const dates = new Set(planningDates(month))
+  return assignments.map((a) => a.date).find((d) => !dates.has(d)) ?? null
+}
+
+/** Like the backend: 202 with a job the client polls (FR-16). */
+function queue(
+  db: MockDb,
+  kind: Job['kind'],
+  month: string,
+  baseVersion: number | null,
+  fromDate: string | null,
+) {
+  if (baseVersion !== null && !findPlan(db, month, String(baseVersion)))
+    return notFound('plan version')
+  const now = new Date().toISOString()
+  const job: Job = { id: newId(), kind, month, status: 'queued', baseVersion, fromDate, createdAt: now, updatedAt: now }
+  db.jobs[job.id] = job
+  return json({ jobId: job.id, status: job.status }, 202)
+}
+
+/** Move a job along with the clock; when its time is up, solve and store the version. */
+function advance(db: MockDb, job: Job): Job {
+  if (job.status === 'succeeded' || job.status === 'failed') return job
+  const age = Date.now() - Date.parse(job.createdAt)
+  if (age < db.jobMs / 3) return job
+  if (age < db.jobMs) return Object.assign(job, { status: 'running' })
+  const done = { updatedAt: new Date().toISOString() }
+  if (!db.employees.some((e) => e.active !== false))
+    return Object.assign(job, done, { status: 'failed', error: 'add at least one active employee first' })
+  const base = job.baseVersion ? findPlan(db, job.month, String(job.baseVersion)) : undefined
+  const plan = fakeSolve(db, job.month, { base, fromDate: job.fromDate ?? undefined })
+  ;(db.plans[job.month] ??= []).push(plan)
+  return Object.assign(job, done, { status: 'succeeded', planVersion: plan.version })
+}
+
+/** Like the backend's diff: every person-day whose shift changed, by name then date. */
+function changesBetween(db: MockDb, before: Assignment[], after: Assignment[]) {
+  const label = (a?: Assignment) => (a ? `${a.start}-${a.end}` : null)
+  const cells = (list: Assignment[]) => new Map(list.map((a) => [`${a.employeeId} ${a.date}`, a]))
+  const [old, now] = [cells(before), cells(after)]
+  const names = new Map(db.employees.map((e) => [e.id, e.name]))
+  return [...new Set([...old.keys(), ...now.keys()])]
+    .filter((k) => label(old.get(k)) !== label(now.get(k)))
+    .map((k) => {
+      const [employeeId, date] = k.split(' ')
+      return {
+        employeeId,
+        date,
+        name: names.get(employeeId) ?? 'Former employee',
+        before: label(old.get(k)),
+        after: label(now.get(k)),
+      }
+    })
+    .sort((a, b) => a.name.localeCompare(b.name) || a.date.localeCompare(b.date))
 }
 
 export function handlers(db: MockDb): HttpHandler[] {
@@ -392,10 +470,60 @@ export function handlers(db: MockDb): HttpHandler[] {
       })
     }),
     http.get(url('/plans/:month/v/:version'), ({ params }) => {
-      const plan = (db.plans[params.month as string] ?? []).find(
-        (p) => p.version === Number(params.version),
-      )
+      const plan = findPlan(db, params.month as string, params.version as string)
       return plan ? json(plan) : notFound('plan version')
+    }),
+    http.post(url('/plans/:month/generate'), async ({ params, request }) => {
+      const body = (await request.json().catch(() => ({}))) as GenerateRequest
+      return queue(db, 'generate', params.month as string, body.baseVersion ?? null, null)
+    }),
+    http.post(url('/plans/:month/replan'), async ({ params, request }) => {
+      const body = (await request.json()) as ReplanRequest
+      const month = params.month as string
+      if (!planningDates(month).includes(body.fromDate))
+        return invalid(`${body.fromDate} is not in planning month ${month}`)
+      return queue(db, 'replan', month, body.baseVersion, body.fromDate)
+    }),
+    http.get(url('/jobs/:id'), ({ params }) => {
+      const job = db.jobs[params.id as string]
+      return job ? json(advance(db, job)) : notFound('job')
+    }),
+    http.put(url('/plans/:month/v/:version'), async ({ params, request }) => {
+      const month = params.month as string
+      const { assignments } = (await request.json()) as PlanEdit
+      const head = db.plans[month]?.at(-1)
+      if (!head) return notFound(`no plan for ${month} yet`)
+      if (head.version !== Number(params.version))
+        return json(
+          { message: `edit is based on v${params.version} but the latest is v${head.version}` },
+          409,
+        )
+      const outside = outsideMonth(month, assignments)
+      if (outside) return invalid(`dates outside the planning month: ${outside}`)
+      const plan = planVersion(db, month, sortAssignments(assignments), 'edit', head.version)
+      db.plans[month].push(plan)
+      return json(plan, 201)
+    }),
+    http.post(url('/plans/:month/check'), async ({ params, request }) => {
+      const month = params.month as string
+      const { assignments } = (await request.json()) as PlanEdit
+      const outside = outsideMonth(month, assignments)
+      if (outside) return invalid(`dates outside the planning month: ${outside}`)
+      return json(fakeCheck(db, month, assignments))
+    }),
+    http.get(url('/plans/:month/v/:version/diff'), ({ params, request }) => {
+      const month = params.month as string
+      const from = new URL(request.url).searchParams.get('from') ?? ''
+      const a = findPlan(db, month, from)
+      const b = findPlan(db, month, params.version as string)
+      if (!a || !b) return notFound('plan version')
+      const diff: PlanDiff = {
+        month,
+        fromVersion: a.version,
+        toVersion: b.version,
+        changes: changesBetween(db, a.assignments, b.assignments),
+      }
+      return json(diff)
     }),
 
     // --------------------------------------------------------- not mocked yet

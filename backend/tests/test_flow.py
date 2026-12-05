@@ -105,7 +105,15 @@ def test_monthly_cycle(staffed: Env) -> None:
     # Take one Friday shift away: that person drops to 4 days
     dropped = next(a for a in edited if a["date"] == "2027-02-05")
     who_off, name_off = dropped["employeeId"], dict(STAFF_NAMES)[dropped["employeeId"]]
-    v3 = c.put(f"/plans/{MONTH}/v/2", {"assignments": [a for a in edited if a is not dropped]})
+    unsaved = [a for a in edited if a is not dropped]
+    checked = c.post(f"/plans/{MONTH}/check", {"assignments": unsaved})
+    assert checked.status == 200
+    flagged = checked.json["hard"] + checked.json["warnings"]
+    assert (who_off, "UNDER_DAYS") in {(v["employeeId"], v["code"]) for v in flagged}
+    assert c.get(f"/plans/{MONTH}").json["head"] == 2  # checking saves nothing
+    outside = [*unsaved, {**dropped, "date": "2027-03-01"}]
+    assert c.post(f"/plans/{MONTH}/check", {"assignments": outside}).status == 422
+    v3 = c.put(f"/plans/{MONTH}/v/2", {"assignments": unsaved})
     pub2 = c.post(f"/plans/{MONTH}/v/{v3.json['version']}/weeks/2027-02-01/publish").json
     assert pub2["version"] == 2
     assert [(ch["employeeId"], ch["after"]) for ch in pub2["changesSincePrevious"]] == [

@@ -64,6 +64,9 @@ export function RosterGrid({
   today,
   selectedDay,
   onSelectDay,
+  activeCell,
+  onCellClick,
+  changed,
 }: {
   caption: string
   dates: string[]
@@ -71,6 +74,12 @@ export function RosterGrid({
   today: string
   selectedDay: string | null
   onSelectDay: (date: string | null) => void
+  /** "employeeId date" of the cell being edited. */
+  activeCell?: string | null
+  /** Makes the cells buttons that open the editor (3g). */
+  onCellClick?: (employeeId: string, date: string) => void
+  /** "employeeId date" keys to highlight: unsaved edits, or what a new version changed. */
+  changed?: Set<string>
 }) {
   const { plan, leave, rules } = data
   const rows = rosterRows(data.employees, plan, dates)
@@ -163,7 +172,7 @@ export function RosterGrid({
                   const cell = cellOf(e.id, date, plan.assignments, leave, rules)
                   const { text, title, className } = cellText(cell)
                   const notes = [...(warnings.get(`${e.id} ${date}`) ?? [])]
-                  if (cell.kind === 'shift') {
+                  if (cell.kind === 'shift' && !notes.some((n) => n.code === 'ON_LEAVE')) {
                     const offCell = cellOf(e.id, date, [], leave, rules)
                     if (offCell.kind === 'leave')
                       notes.push(warning(`Works on ${leaveNoun(offCell.leave.type)}`, e, date))
@@ -178,8 +187,9 @@ export function RosterGrid({
                   ]
                     .filter(Boolean)
                     .join('. ')
-                  return (
-                    <td key={date} className={`${className} ${dayClass(date)}`} title={label}>
+                  const k = `${e.id} ${date}`
+                  const content = (
+                    <>
                       <span className={s.cellText}>{text}</span>
                       {(locked || notes.length > 0) && (
                         <span className={s.icons}>
@@ -188,6 +198,31 @@ export function RosterGrid({
                             <WarnIcon hard={notes.some((n) => n.severity === 'hard')} />
                           )}
                         </span>
+                      )}
+                    </>
+                  )
+                  const classes = [
+                    className,
+                    dayClass(date),
+                    changed?.has(k) && s.changed,
+                    activeCell === k && s.active,
+                  ]
+                    .filter(Boolean)
+                    .join(' ')
+                  return (
+                    <td key={date} className={classes} title={label}>
+                      {onCellClick ? (
+                        <button
+                          type="button"
+                          className={s.cellButton}
+                          aria-label={label}
+                          aria-pressed={activeCell === k}
+                          onClick={() => onCellClick(e.id, date)}
+                        >
+                          {content}
+                        </button>
+                      ) : (
+                        content
                       )}
                     </td>
                   )

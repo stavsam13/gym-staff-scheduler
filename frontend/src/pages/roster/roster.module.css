@@ -208,6 +208,34 @@
   color: #ffb84d;
 }
 
+.cellButton {
+  display: block;
+  width: 100%;
+  height: 100%;
+  min-height: 27px;
+  padding: 0 2px;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.cellButton:hover,
+.cellButton:focus-visible {
+  outline: 2px solid var(--color-text-dim);
+  outline-offset: -2px;
+}
+
+.grid td.changed {
+  box-shadow: inset 0 0 0 2px #4da3ff;
+}
+
+.grid td.active {
+  box-shadow: inset 0 0 0 2px var(--color-accent);
+}
+
 /* --------------------------------------------------------------- coverage */
 .grid tfoot th,
 .grid tfoot td {
@@ -364,4 +392,189 @@
   border-radius: 3px;
   color: var(--color-text-dim);
   font-size: 11px;
+}
+
+/* -------------------------------------------------------------- editing (3g) */
+.editBar {
+  position: sticky;
+  top: 0;
+  z-index: 5;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  margin-bottom: var(--space-3);
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid var(--color-accent);
+  border-radius: var(--radius);
+  background: var(--color-surface-2);
+  box-shadow: 0 6px 18px rgb(0 0 0 / 60%);
+}
+
+.cellEditor {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: var(--space-3) var(--space-5);
+}
+
+.cellEditor > :nth-child(2) {
+  min-width: 240px;
+}
+
+.cellTitle {
+  display: flex;
+  flex-direction: column;
+  align-self: center;
+  min-width: 160px;
+}
+
+.cellNote {
+  color: var(--color-text-dim);
+  font-size: 13px;
+}
+
+.saveRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+
+.cellEditor + .saveRow {
+  padding-top: var(--space-3);
+  border-top: 1px solid var(--color-line);
+}
+
+.saveActions {
+  display: flex;
+  gap: var(--space-2);
+}
+
+.problems {
+  color: #ff8a8a;
+  font-weight: 700;
+}
+
+.gridTools {
+  display: flex;
+  justify-content: flex-end;
+  margin-bottom: var(--space-2);
+}
+
+.replan {
+  margin-bottom: var(--space-4);
+}
+
+.replan form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  max-width: 640px;
+}
+
+.replan h2 {
+  margin: 0;
+}
+
+/* ------------------------------------------------------------------ changes */
+.changes {
+  margin-bottom: var(--space-4);
+  padding: var(--space-4);
+  border: 1px solid #4da3ff;
+  border-radius: var(--radius);
+  background: var(--color-surface);
+}
+
+.changeList {
+  margin: var(--space-3) 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.changeList li {
+  display: grid;
+  grid-template-columns: 140px 1fr;
+  gap: var(--space-3);
+  padding: var(--space-1) 0;
+  border-bottom: 1px solid var(--color-line);
+  font-size: 14px;
+}
+
+.changeList li span {
+  color: var(--color-text-dim);
+}
+
+/* ----------------------------------------------------------------- warnings */
+.warnings {
+  margin-top: var(--space-6);
+}
+
+.warnings h2 {
+  margin: 0 0 var(--space-2);
+}
+
+.warnings h3 {
+  margin: var(--space-4) 0 var(--space-2);
+  font-size: var(--text-md);
+}
+
+.dim {
+  margin: 0;
+  color: var(--color-text-dim);
+}
+
+.warnList,
+.notes {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.warnList li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding: var(--space-1) 0;
+  border-bottom: 1px solid var(--color-line);
+  font-size: 14px;
+}
+
+.notes li {
+  padding: var(--space-1) 0;
+  color: var(--color-text-dim);
+  font-size: 14px;
+}
+
+.shortList {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-4);
+  margin: 0;
+  padding: 0;
+  font-size: 14px;
+  list-style: none;
+}
+
+.linkButton {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--color-accent);
+  font: inherit;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+@media (width < 700px) {
+  .changeList li {
+    grid-template-columns: 1fr;
+    gap: 0;
+  }
+
+  .cellEditor > :nth-child(2) {
+    min-width: 0;
+    flex: 1 1 100%;
+  }
 }

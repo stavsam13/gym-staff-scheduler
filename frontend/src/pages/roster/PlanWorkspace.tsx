@@ -2,9 +2,11 @@ import { useState } from 'react'
 import type { Assignment } from '../../api/types.gen'
 import { differenceKeys, differencesFromLastWeek } from '../../lib/lastWeek'
 import { addDays } from '../../lib/roster'
-import { Button } from '../../ui'
+import { Button, Notice } from '../../ui'
 import { LastWeekPanel } from './LastWeekPanel'
+import { bestSlot } from '../../lib/cover'
 import { ChangesPanel } from './ChangesPanel'
+import { CoverPanel, type CoverQuestion } from './CoverPanel'
 import { useDiff, type Compare } from './useDiff'
 import { DayCoverage } from './DayCoverage'
 import { EditBar } from './EditBar'
@@ -49,6 +51,9 @@ export function PlanWorkspace({
   onLastWeek?: (open: boolean) => void
 }) {
   const [cell, setCell] = useState<{ employeeId: string; date: string } | null>(null)
+  const [cover, setCover] = useState<CoverQuestion | null>(null)
+  const [used, setUsed] = useState<string | null>(null)
+  const coverOpen = cover && dates.includes(cover.date) ? cover : null
   const { plan } = data
   const diff = useDiff(month, compare)
   const vsLastWeek =
@@ -85,6 +90,7 @@ export function PlanWorkspace({
         data={data}
         editor={editor}
         onCloseCell={() => setCell(null)}
+        onCover={(c) => (setCell(null), setUsed(null), setCover(c))}
         onSave={async () => {
           const saved = await editor.save()
           if (saved) {
@@ -98,6 +104,22 @@ export function PlanWorkspace({
           }
         }}
       />
+      {used && editor.dirty && !coverOpen && (
+        <Notice tone="success" title={used}>
+          It’s in the plan as an unsaved change: save it to keep it.
+        </Notice>
+      )}
+      {coverOpen && (
+        <CoverPanel
+          key={`${coverOpen.date} ${coverOpen.employeeId ?? coverOpen.shift}`}
+          month={month}
+          question={coverOpen}
+          data={data}
+          editor={editor}
+          onClose={() => setCover(null)}
+          onUsed={(message) => (setCover(null), setUsed(message))}
+        />
+      )}
       {vsLastWeek && (
         <LastWeekPanel
           monday={addDays(lastWeek!.monday, 7)}
@@ -149,7 +171,17 @@ export function PlanWorkspace({
       />
       <RosterLegend />
       {selectedDay && (
-        <DayCoverage date={selectedDay} data={shown} onClose={() => onSelectDay(null)} />
+        <DayCoverage
+          date={selectedDay}
+          data={shown}
+          onClose={() => onSelectDay(null)}
+          onFindCover={() => {
+            const slot = bestSlot(selectedDay, data, editor.assignments)
+            setCell(null)
+            setUsed(null)
+            setCover({ date: selectedDay, shift: slot && `${slot.start}-${slot.end}` })
+          }}
+        />
       )}
       <PlanWarnings
         dates={dates}

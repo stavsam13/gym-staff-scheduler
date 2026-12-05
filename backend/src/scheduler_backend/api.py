@@ -26,6 +26,7 @@ from scheduler_backend import holidays, planning, setup_import
 from scheduler_backend.config import Config
 from scheduler_backend.excel_import import name_key
 from scheduler_backend.models import (
+    CoverCheck,
     CoverRequest,
     Employee,
     EmployeeQuickAdd,
@@ -557,6 +558,12 @@ def check_plan(month: str) -> Response[str]:
 @app.post("/plans/<month>/v/<version>/validate")
 def validate_plan(month: str, version: str) -> Response[str]:
     return ok(planning.validate(repo(), _plan(month, version)))
+
+
+@app.post("/plans/<month>/cover")
+def cover_unsaved(month: str) -> Response[str]:
+    req = parse(CoverCheck)
+    return ok(planning.cover_unsaved(repo(), month_arg(month), req.assignments, req))
 
 
 @app.post("/plans/<month>/v/<version>/cover")

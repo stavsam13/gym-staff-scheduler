@@ -64,6 +64,7 @@ REQUESTS: list[type[BaseModel]] = [
     m.GenerateRequest,
     m.ReplanRequest,
     m.CoverRequest,
+    m.CoverCheck,
     m.ImportCommit,
 ]
 

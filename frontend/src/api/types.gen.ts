@@ -73,6 +73,20 @@ export interface CommitRule {
   }
   type: RuleType
 }
+/**
+ * POST /plans/{month}/cover: "who can cover?" on unsaved edits (FR-21, FR-23).
+ *
+ * This interface was referenced by `GymSchedulerApi`'s JSON-Schema
+ * via the `definition` "CoverCheck".
+ */
+export interface CoverCheck {
+  assignments: Assignment[]
+  date: string
+  employeeId?: string | null
+  markUnavailable?: boolean
+  shift?: string | null
+  showAll?: boolean
+}
 export interface CoverRequest {
   date: string
   employeeId?: string | null

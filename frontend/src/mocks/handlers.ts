@@ -5,6 +5,7 @@
  */
 import { delay, http, HttpResponse, type HttpHandler } from 'msw'
 import type {
+  CoverCheck,
   Assignment,
   Employee,
   EmployeeQuickAdd,
@@ -29,6 +30,7 @@ import { nameKey } from '../lib/quickAdd'
 import { mondaysOf, planningDates } from '../lib/roster'
 import { newId, type MockDb } from './db'
 import { fakeCheck } from './fakeCheck'
+import { fakeCover } from './fakeCover'
 import { fakeSolve, planVersion } from './fakePlan'
 
 const json = (body: unknown, status = 200) => HttpResponse.json(body as object, { status })
@@ -524,6 +526,33 @@ export function handlers(db: MockDb): HttpHandler[] {
       const outside = outsideMonth(month, assignments)
       if (outside) return invalid(`dates outside the planning month: ${outside}`)
       return json(fakeCheck(db, month, assignments))
+    }),
+    http.post(url('/plans/:month/cover'), async ({ params, request }) => {
+      const month = params.month as string
+      const body = (await request.json()) as CoverCheck
+      if (!planningDates(month).includes(body.date))
+        return invalid(`${body.date} is not in planning month ${month}`)
+      const outside = outsideMonth(month, body.assignments)
+      if (outside) return invalid(`dates outside the planning month: ${outside}`)
+      let start: string, end: string
+      if (body.shift) [start, end] = body.shift.split('-')
+      else {
+        const own = body.assignments.find(
+          (a) => a.employeeId === body.employeeId && a.date === body.date,
+        )
+        if (!own) return invalid(`${body.employeeId} does not work on ${body.date}`)
+        ;({ start, end } = own)
+      }
+      return json(
+        fakeCover(db, month, body.assignments, {
+          date: body.date,
+          start,
+          end,
+          assigneeId: body.employeeId,
+          markUnavailable: body.markUnavailable,
+          showAll: body.showAll,
+        }),
+      )
     }),
     http.get(url('/plans/:month/v/:version/diff'), ({ params, request }) => {
       const month = params.month as string

@@ -10,10 +10,13 @@ export function DayCoverage({
   date,
   data,
   onClose,
+  onFindCover,
 }: {
   date: string
   data: RosterData
   onClose: () => void
+  /** "Who can cover?" for the short hours (FR-21). */
+  onFindCover?: () => void
 }) {
   const slots = slotsFor(date, data.curve, data.overrides)
   const hours = coverage(date, data.plan.assignments, slots)
@@ -34,9 +37,16 @@ export function DayCoverage({
                 : 'Every hour has its minimum.'}
           </p>
         </div>
-        <Button variant="ghost" onClick={onClose}>
-          Close
-        </Button>
+        <span className={s.saveActions}>
+          {missing > 0 && onFindCover && (
+            <Button variant="secondary" onClick={onFindCover}>
+              Find someone
+            </Button>
+          )}
+          <Button variant="ghost" onClick={onClose}>
+            Close
+          </Button>
+        </span>
       </div>
       {slots.length > 0 && (
         <div className={s.dayWrap}>

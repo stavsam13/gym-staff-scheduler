@@ -33,7 +33,8 @@ export function PlanWarnings({
   const inView = new Set(dates)
   const shown = (violations ?? []).filter((v) => !v.date || inView.has(v.date))
   const hard = shown.filter((v) => v.severity === 'hard')
-  const other = shown.filter((v) => v.severity !== 'hard')
+  // understaffing is listed day by day under "Below the minimum" already
+  const other = shown.filter((v) => v.severity !== 'hard' && v.code !== 'UNDERSTAFFED')
   const planned = plannedWeeks(assignments)
   const short = dates
     .filter((d) => planned.has(mondayOf(d)))

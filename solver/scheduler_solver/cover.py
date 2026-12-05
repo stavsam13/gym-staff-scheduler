@@ -13,7 +13,14 @@ from pydantic import Field
 
 from scheduler_solver.checker import check
 from scheduler_solver.context import Context, Shift
-from scheduler_solver.schema import Assignment, Model, SolverInput, Violation, to_hhmm
+from scheduler_solver.schema import (
+    Assignment,
+    Model,
+    Shortfall,
+    SolverInput,
+    Violation,
+    to_hhmm,
+)
 
 CandidateKind = Literal["fill", "swap", "move"]
 CandidateStatus = Literal["ok", "cost", "invalid"]
@@ -32,11 +39,36 @@ class Candidate(Model):
     missing_hours_after: int
     """Total understaffed person-hours that day after the change."""
     score: int
+    """Lower is better: the change's cost in the planner's weights (PRD §8.5)."""
     changes: list[Assignment] = Field(default_factory=list)
     """The resulting assignments for that date for the people involved."""
 
 
-_SEVERITY_COST = {"hard": 10_000, "policy": 500, "soft": 50}
+_HARD_COST = 1_000_000
+_OTHER_POLICY_COST = 500
+
+
+def _cost(ctx: Context, violations: list[Violation], shortfalls: list[Shortfall]) -> int:
+    """What a change costs in the planner's own weights (PRD §8.5): a 6th day against
+    the missing person-hours it leaves, so a move that only shifts the gap ranks below
+    someone who fills it with an extra day when the gap costs more."""
+    w = ctx.inp.settings.weights
+    short_weight = {"peak": w.short_peak, "normal": w.short_normal, "low": w.short_low}
+    cost = sum(short_weight[str(s.priority)] * s.missing for s in shortfalls)
+    for v in violations:
+        if v.severity == "hard":
+            cost += _HARD_COST
+        elif v.code == "UNDERSTAFFED":
+            continue  # counted through the shortfalls
+        elif v.code == "EXTRA_DAY":
+            cost += w.extra_day
+        elif v.code == "FLOOR_BREACH":
+            cost += w.floor_breach
+        elif v.severity == "policy":
+            cost += _OTHER_POLICY_COST
+        else:
+            cost += w.preference_unit * 10
+    return cost
 
 
 def who_can_cover(
@@ -96,7 +128,8 @@ def who_can_cover(
             changed = [emp.id]
         after = check(inp, trial, ctx)
         new = [v for v in after.violations if v.key not in known]
-        missing = sum(s.missing for s in after.shortfalls if s.date == day)
+        short = [s for s in after.shortfalls if s.date == day]
+        missing = sum(s.missing for s in short)
         status: CandidateStatus = (
             "invalid" if any(v.severity == "hard" for v in new) else "cost" if new else "ok"
         )
@@ -111,13 +144,15 @@ def who_can_cover(
                 shift=shift.label,
                 new_violations=new,
                 missing_hours_after=missing,
-                score=sum(_SEVERITY_COST[v.severity] for v in new) + 10 * missing,
+                score=_cost(ctx, new, short),
                 changes=[a for a in trial if a.date == day and a.employee_id in changed],
             )
         )
-    rank = {"ok": 0, "cost": 1, "invalid": 2}
     kind_rank = {"fill": 0, "swap": 1, "move": 2}
-    return sorted(candidates, key=lambda c: (rank[c.status], c.score, kind_rank[c.kind], c.name))
+    return sorted(
+        candidates,
+        key=lambda c: (c.status == "invalid", c.score, kind_rank[c.kind], c.name),
+    )
 
 
 def _fit(ctx: Context, day: dt.date, slot: Shift, minutes: int) -> Shift:

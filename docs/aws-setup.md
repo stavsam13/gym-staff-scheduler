@@ -51,25 +51,14 @@ AWS will e-mail you if the month is heading over $5.
 Top-right region menu → **Europe (Frankfurt) eu-central-1**. Check this every time you
 open the console; most "where did my stuff go?" moments are the wrong region.
 
-### 5. Create your everyday sign-in (IAM Identity Center)
+### 5. Everyday sign-in
 
-This gives you a normal user with its own MFA that the terminal can sign in with through
-the browser, instead of keys.
+Part C signs the terminal in with `aws login`, which reuses your normal console
+sign-in through the browser, so there is nothing to set up here.
 
-1. Search bar → **IAM Identity Center** → **Enable** (choose the organization instance if
-   asked; that's the recommended one).
-2. **Users** → **Add user**: username (e.g. your first name), your e-mail, name.
-   Skip groups. Create.
-3. **Permission sets** → **Create permission set** → **Predefined** →
-   **AdministratorAccess**. Session duration: 8 hours. Create.
-4. **AWS accounts** → tick your account → **Assign users or groups** → your user →
-   the **AdministratorAccess** permission set → Submit.
-5. Open the invitation e-mail, accept, choose a password and register MFA when asked.
-6. Back in IAM Identity Center → **Settings** (or the dashboard): copy the
-   **AWS access portal URL** (looks like `https://d-xxxxxxxxxx.awsapps.com/start`).
-   You need it in Part C.
-
-From now on, sign in through that portal URL, not as root.
+(IAM Identity Center is the bigger alternative for teams. Some accounts, such as those
+created on AWS's Free plan or inside someone else's organization, are not allowed to
+enable it; `aws login` works without it.)
 
 ---
 
@@ -110,29 +99,14 @@ Every command should print a version. `node` must be `v22.x` or newer.
 
 ## Part C: sign the terminal in (~5 min)
 
+Needs AWS CLI 2.32 or newer (`aws --version`; update with `brew upgrade awscli`).
+
 ```bash
-aws configure sso
+aws login --profile gym
 ```
 
-Answer:
-
-| Prompt | Answer |
-|---|---|
-| SSO session name | `gym` |
-| SSO start URL | the access portal URL from step A5 |
-| SSO region | `eu-central-1` |
-| SSO registration scopes | press Enter |
-
-A browser window opens: sign in and **Allow**. Back in the terminal, pick your account
-and the `AdministratorAccess` role, then:
-
-| Prompt | Answer |
-|---|---|
-| Default client Region | `eu-central-1` |
-| CLI default output format | `json` |
-| Profile name | `gym` |
-
-Tell the tools to use that profile and check it works:
+Enter `eu-central-1` as the region if asked. A browser opens: confirm with the account
+you are signed in to in the console. Then:
 
 ```bash
 export AWS_PROFILE=gym
@@ -142,8 +116,9 @@ export AWS_PROFILE=gym
 aws sts get-caller-identity
 ```
 
-It prints your 12-digit **Account** number; note it. The sign-in lasts 8 hours; when it
-expires run `aws sso login` (and `export AWS_PROFILE=gym` in every new terminal window).
+It prints your 12-digit **Account** number; note it. Run `export AWS_PROFILE=gym` in
+every new terminal window, and `aws login --profile gym` again when the sign-in expires
+(commands then fail with an "expired" or "credentials" error).
 
 ---
 

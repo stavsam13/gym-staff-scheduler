@@ -132,11 +132,6 @@ def test_understaffed_and_floor() -> None:
     assert "08:00-10:00: 1/3" in understaffed[0].message
 
 
-def test_senior_missing() -> None:
-    inp = tiny([MON], settings={"senior_coverage": True}, staffing=curve(range(7, 15)))
-    assert "SENIOR_MISSING" in codes(inp, [a("e0", MON)], "soft")
-
-
 PER_ASSIGNMENT_CASES = [
     ("FAMILY_ONLY", {"family": "night"}, "hard"),
     ("ALLOWED_SHIFTS", {"shifts": ["15:00-23:00"]}, "hard"),

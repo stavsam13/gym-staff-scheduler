@@ -130,7 +130,6 @@ def solver_input(
                 name=e.name,
                 contract_hours=e.contract_hours,
                 days_per_week=e.days_per_week,
-                tags=e.tags,
             )
             for e in employees
         ],

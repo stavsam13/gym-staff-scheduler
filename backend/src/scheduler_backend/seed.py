@@ -30,9 +30,7 @@ def main(argv: list[str] | None = None) -> int:
         added = 0
         for e in sample_employees():
             if e.name not in existing:
-                repo.put_employee(
-                    Employee(id=e.id, name=e.name, contract_hours=e.contract_hours, tags=e.tags)
-                )
+                repo.put_employee(Employee(id=e.id, name=e.name, contract_hours=e.contract_hours))
                 added += 1
         print(f"Added {added} fake trainers.")
     return 0

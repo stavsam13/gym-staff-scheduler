@@ -102,7 +102,6 @@ export interface Employee {
   }
   name: string
   note?: string
-  tags?: string[]
 }
 /**
  * One row of the bulk quick-add table (FR-30).
@@ -410,7 +409,6 @@ export interface Settings {
   numWorkers?: number
   peakFloor?: PeakFloor | null
   randomSeed?: number
-  seniorCoverage?: boolean
   timeLimitSeconds?: number
   weights?: Weights
 }
@@ -428,7 +426,6 @@ export interface Weights {
   floorBreach?: number
   preferenceUnit?: number
   saturdaySpread?: number
-  seniorMissing?: number
   shortEscalation?: number
   shortLow?: number
   shortNormal?: number

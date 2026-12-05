@@ -257,7 +257,6 @@ export function handlers(db: MockDb): HttpHandler[] {
           contractHours: row.contractHours,
           daysPerWeek: 5,
           leaveAllowance: {},
-          tags: [],
           active: true,
           note: '',
         }
@@ -271,7 +270,7 @@ export function handlers(db: MockDb): HttpHandler[] {
       const body = (await request.json()) as Omit<Employee, 'id'>
       const problem = checkEmployee(body)
       if (problem) return problem
-      const employee: Employee = { daysPerWeek: 5, tags: [], active: true, note: '', leaveAllowance: {}, ...body, name: body.name.trim(), id: newId() }
+      const employee: Employee = { daysPerWeek: 5, active: true, note: '', leaveAllowance: {}, ...body, name: body.name.trim(), id: newId() }
       db.employees.push(employee)
       return json(employee, 201)
     }),

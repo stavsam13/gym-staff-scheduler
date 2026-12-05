@@ -16,7 +16,6 @@ describe('Employees list', () => {
     const row = (await within(trainers()).findByRole('link', { name: 'Stelios' })).closest('li')!
     expect(within(row).getByText('6h × 5')).toBeDefined()
     expect(await within(row).findByText('Nights only')).toBeDefined()
-    expect(within(trainers()).getAllByText('Senior')).toHaveLength(3)
   })
 
   it('finds trainers by name, ignoring accents and inactive people', async () => {
@@ -77,13 +76,11 @@ describe('Trainer page', () => {
     const form = await screen.findByRole('form', { name: 'Trainer details' })
     const year = new Date().getFullYear()
     await user.type(within(form).getByLabelText(`Annual leave ${year} (days)`), '22')
-    await user.click(within(form).getByRole('switch', { name: /Senior/ }))
     await user.type(within(form).getByLabelText('Internal note'), 'Mornings only')
     await user.click(within(form).getByRole('button', { name: 'Save' }))
     expect(await within(form).findByText('Saved.')).toBeDefined()
     const fotis = db.employees.find((e) => e.id === 'e03')!
     expect(fotis.leaveAllowance).toEqual({ [year]: 22 })
-    expect(fotis.tags).toEqual(['senior'])
     expect(fotis.note).toBe('Mornings only')
     expect(await screen.findByText('22')).toBeDefined() // the leave card
   })

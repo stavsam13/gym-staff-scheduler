@@ -320,7 +320,6 @@ def _check_coverage(
     for day in ctx.dates:
         short_hours: list[Shortfall] = []
         floor_hours: list[int] = []
-        senior_hours: list[int] = []
         for slot in ctx.slots(day):
             on_duty = [e for e, s in by_day[day] if s.covers_hour(slot.hour)]
             if len(on_duty) < slot.min_staff:
@@ -336,10 +335,6 @@ def _check_coverage(
                 floor = ctx.floor_for(day, slot)
                 if floor is not None and len(on_duty) < floor:
                     floor_hours.append(slot.hour)
-            if ctx.inp.settings.senior_coverage and not any(
-                ctx.employees[e].is_senior for e in on_duty if e in ctx.employees
-            ):
-                senior_hours.append(slot.hour)
         shortfalls += short_hours
         for first, last, label in _runs(
             [(s.hour, f"{s.assigned}/{s.required}") for s in short_hours]
@@ -356,14 +351,6 @@ def _check_coverage(
                 "FLOOR_BREACH",
                 "policy",
                 f"{fmt_day(day)} {fmt_hours(first, last)}: below the peak floor",
-                None,
-                day,
-            )
-        for first, last, _ in _runs([(h, "") for h in senior_hours]):
-            out.add(
-                "SENIOR_MISSING",
-                "soft",
-                f"{fmt_day(day)} {fmt_hours(first, last)}: no senior on duty",
                 None,
                 day,
             )

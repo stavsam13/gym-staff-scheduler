@@ -563,19 +563,12 @@
     {
       "id": "e01",
       "name": "Manos",
-      "contractHours": 8,
-      "tags": [
-        "manager",
-        "senior"
-      ]
+      "contractHours": 8
     },
     {
       "id": "e02",
       "name": "Daphne",
-      "contractHours": 8,
-      "tags": [
-        "senior"
-      ]
+      "contractHours": 8
     },
     {
       "id": "e03",
@@ -590,10 +583,7 @@
     {
       "id": "e05",
       "name": "Ioanna",
-      "contractHours": 8,
-      "tags": [
-        "senior"
-      ]
+      "contractHours": 8
     },
     {
       "id": "e06",

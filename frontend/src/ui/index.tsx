@@ -112,7 +112,7 @@ export function ComingSoon({ job, children }: { job: string; children: ReactNode
   )
 }
 
-/** A small label next to a name: "Senior", "Inactive", "Hard"… */
+/** A small label next to a name: "Inactive", "Must"… */
 export function Badge({
   tone = 'neutral',
   children,

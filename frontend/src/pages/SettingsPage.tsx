@@ -34,7 +34,6 @@ const WEIGHTS: { key: keyof Weights; label: string }[] = [
   { key: 'shortLow', label: 'Missing person, low hour' },
   { key: 'shortEscalation', label: 'Extra cost for each further missing person in an hour (×)' },
   { key: 'extraDaySpread', label: '6th days piling up on the same people' },
-  { key: 'seniorMissing', label: 'No senior in an hour' },
   { key: 'saturdaySpread', label: 'Uneven Saturdays' },
   { key: 'stabilityChange', label: 'Changing a shift when re-planning' },
   { key: 'familyBalance', label: 'Uneven mornings and nights' },
@@ -183,12 +182,6 @@ function SettingsForm({
             hint="For each trainer over the month, unless they only work mornings or nights."
             checked={value.balanceFamilies ?? true}
             onChange={(balanceFamilies) => set({ balanceFamilies })}
-          />
-          <Toggle
-            label="A senior trainer every open hour"
-            hint="A preference: uses the “senior” tag on trainers."
-            checked={value.seniorCoverage ?? false}
-            onChange={(seniorCoverage) => set({ seniorCoverage })}
           />
         </Fieldset>
       </Card>

@@ -99,7 +99,7 @@ class Api:
 def demo(api: Api, month: str) -> None:
     print("Settings:", api.call("GET", "/settings")["minRestHours"], "h minimum rest")
     created = api.call(
-        "POST", "/employees/bulk", [{"name": n, "contractHours": h} for _, n, h, _ in STAFF]
+        "POST", "/employees/bulk", [{"name": n, "contractHours": h} for _, n, h in STAFF]
     )
     staff = {e["name"]: e["id"] for e in api.call("GET", "/employees")}
     print(f"Trainers: {len(staff)} ({len(created)} new)")

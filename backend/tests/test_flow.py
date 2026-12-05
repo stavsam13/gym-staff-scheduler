@@ -14,7 +14,7 @@ from scheduler_backend import worker
 from scheduler_backend.seed import main as seed_main
 from scheduler_solver.samples import STAFF
 
-STAFF_NAMES = [(i, n) for i, n, _, _ in STAFF]
+STAFF_NAMES = [(i, n) for i, n, _ in STAFF]
 MONTH = "2027-02"  # Mon 1 Feb - Sat 27 Feb 2027
 
 

@@ -40,7 +40,6 @@ class Employee(Model):
     days_per_week: int = Field(default=5, ge=0, le=6)
     leave_allowance: dict[int, float] = Field(default_factory=dict)
     """Year -> annual-leave days available (including any starting balance)."""
-    tags: list[str] = Field(default_factory=list)
     active: bool = True
     note: str = Field(default="", max_length=500)
 

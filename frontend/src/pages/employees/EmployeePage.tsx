@@ -37,7 +37,6 @@ export function EmployeePage({ year: fixedYear }: { year?: number }) {
         description={
           <>
             {employee.contractHours} hours a day, {employee.daysPerWeek ?? 5} days a week{' '}
-            {employee.tags?.includes('senior') && <Badge>Senior</Badge>}{' '}
             {employee.active === false && <Badge tone="danger">Inactive</Badge>}
           </>
         }

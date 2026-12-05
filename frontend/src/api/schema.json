@@ -1,0 +1,1867 @@
+{
+  "$defs": {
+    "Assignment": {
+      "additionalProperties": false,
+      "description": "One employee working one continuous shift on one date.",
+      "properties": {
+        "date": {
+          "format": "date",
+          "type": "string"
+        },
+        "employeeId": {
+          "type": "string"
+        },
+        "end": {
+          "type": "string"
+        },
+        "locked": {
+          "default": false,
+          "type": "boolean"
+        },
+        "start": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "date",
+        "employeeId",
+        "start",
+        "end"
+      ],
+      "title": "Assignment",
+      "type": "object"
+    },
+    "AssignmentChange": {
+      "additionalProperties": false,
+      "properties": {
+        "after": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "before": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "date": {
+          "format": "date",
+          "type": "string"
+        },
+        "employeeId": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "employeeId",
+        "name",
+        "date",
+        "before",
+        "after"
+      ],
+      "title": "AssignmentChange",
+      "type": "object"
+    },
+    "Candidate": {
+      "additionalProperties": false,
+      "properties": {
+        "changes": {
+          "items": {
+            "$ref": "#/$defs/Assignment"
+          },
+          "type": "array"
+        },
+        "employeeId": {
+          "type": "string"
+        },
+        "kind": {
+          "enum": [
+            "fill",
+            "swap",
+            "move"
+          ],
+          "type": "string"
+        },
+        "missingHoursAfter": {
+          "type": "integer"
+        },
+        "name": {
+          "type": "string"
+        },
+        "newViolations": {
+          "items": {
+            "$ref": "#/$defs/Violation"
+          },
+          "type": "array"
+        },
+        "score": {
+          "type": "integer"
+        },
+        "shift": {
+          "type": "string"
+        },
+        "status": {
+          "enum": [
+            "ok",
+            "cost",
+            "invalid"
+          ],
+          "type": "string"
+        }
+      },
+      "required": [
+        "employeeId",
+        "name",
+        "kind",
+        "status",
+        "shift",
+        "missingHoursAfter",
+        "score"
+      ],
+      "title": "Candidate",
+      "type": "object"
+    },
+    "CommitEmployee": {
+      "additionalProperties": false,
+      "properties": {
+        "contractHours": {
+          "maximum": 12,
+          "minimum": 1,
+          "type": "integer"
+        },
+        "existingId": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "key": {
+          "type": "string"
+        },
+        "name": {
+          "maxLength": 80,
+          "minLength": 1,
+          "type": "string"
+        },
+        "sameAs": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        }
+      },
+      "required": [
+        "key",
+        "name",
+        "contractHours"
+      ],
+      "title": "CommitEmployee",
+      "type": "object"
+    },
+    "CommitRule": {
+      "additionalProperties": false,
+      "properties": {
+        "employeeKey": {
+          "type": "string"
+        },
+        "params": {
+          "additionalProperties": true,
+          "type": "object"
+        },
+        "type": {
+          "$ref": "#/$defs/RuleType"
+        }
+      },
+      "required": [
+        "employeeKey",
+        "type"
+      ],
+      "title": "CommitRule",
+      "type": "object"
+    },
+    "CoverRequest": {
+      "additionalProperties": false,
+      "properties": {
+        "date": {
+          "format": "date",
+          "type": "string"
+        },
+        "employeeId": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "markUnavailable": {
+          "default": false,
+          "type": "boolean"
+        },
+        "shift": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "showAll": {
+          "default": false,
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "date"
+      ],
+      "title": "CoverRequest",
+      "type": "object"
+    },
+    "CoverResponse": {
+      "additionalProperties": false,
+      "properties": {
+        "candidates": {
+          "items": {
+            "$ref": "#/$defs/Candidate"
+          },
+          "type": "array"
+        },
+        "date": {
+          "format": "date",
+          "type": "string"
+        },
+        "end": {
+          "type": "string"
+        },
+        "start": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "date",
+        "start",
+        "end",
+        "candidates"
+      ],
+      "title": "CoverResponse",
+      "type": "object"
+    },
+    "Employee": {
+      "additionalProperties": false,
+      "description": "A trainer (FR-1). Only scheduling data: limitations live in rules, never reasons.",
+      "properties": {
+        "active": {
+          "default": true,
+          "type": "boolean"
+        },
+        "contractHours": {
+          "maximum": 12,
+          "minimum": 1,
+          "type": "integer"
+        },
+        "daysPerWeek": {
+          "default": 5,
+          "maximum": 6,
+          "minimum": 0,
+          "type": "integer"
+        },
+        "id": {
+          "type": "string"
+        },
+        "leaveAllowance": {
+          "additionalProperties": {
+            "type": "number"
+          },
+          "type": "object"
+        },
+        "name": {
+          "maxLength": 80,
+          "minLength": 1,
+          "type": "string"
+        },
+        "note": {
+          "default": "",
+          "maxLength": 500,
+          "type": "string"
+        },
+        "tags": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        }
+      },
+      "required": [
+        "id",
+        "name",
+        "contractHours"
+      ],
+      "title": "Employee",
+      "type": "object"
+    },
+    "EmployeeQuickAdd": {
+      "additionalProperties": false,
+      "description": "One row of the bulk quick-add table (FR-30).",
+      "properties": {
+        "contractHours": {
+          "maximum": 12,
+          "minimum": 1,
+          "type": "integer"
+        },
+        "name": {
+          "maxLength": 80,
+          "minLength": 1,
+          "type": "string"
+        }
+      },
+      "required": [
+        "name",
+        "contractHours"
+      ],
+      "title": "EmployeeQuickAdd",
+      "type": "object"
+    },
+    "EmployeeSummary": {
+      "additionalProperties": false,
+      "properties": {
+        "days": {
+          "type": "integer"
+        },
+        "employeeId": {
+          "type": "string"
+        },
+        "extraDays": {
+          "type": "integer"
+        },
+        "hours": {
+          "type": "number"
+        },
+        "leaveDays": {
+          "type": "integer"
+        },
+        "mornings": {
+          "type": "integer"
+        },
+        "name": {
+          "type": "string"
+        },
+        "nights": {
+          "type": "integer"
+        },
+        "saturdays": {
+          "type": "integer"
+        }
+      },
+      "required": [
+        "employeeId",
+        "name",
+        "hours",
+        "days",
+        "saturdays",
+        "mornings",
+        "nights",
+        "extraDays",
+        "leaveDays"
+      ],
+      "title": "EmployeeSummary",
+      "type": "object"
+    },
+    "ExtraDay": {
+      "additionalProperties": false,
+      "properties": {
+        "daysRequired": {
+          "type": "integer"
+        },
+        "daysWorked": {
+          "type": "integer"
+        },
+        "employeeId": {
+          "type": "string"
+        },
+        "weekStart": {
+          "format": "date",
+          "type": "string"
+        }
+      },
+      "required": [
+        "employeeId",
+        "weekStart",
+        "daysWorked",
+        "daysRequired"
+      ],
+      "title": "ExtraDay",
+      "type": "object"
+    },
+    "GenerateRequest": {
+      "additionalProperties": false,
+      "properties": {
+        "baseVersion": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        }
+      },
+      "title": "GenerateRequest",
+      "type": "object"
+    },
+    "HistoryWeek": {
+      "additionalProperties": false,
+      "description": "A past week imported from the manager's sheet (FR-31): read-only context.\n\nPlans use it for the 11h rest and consecutive days at the start of the first\ngenerated month, the same way they use the previous month's plan.",
+      "properties": {
+        "assignments": {
+          "items": {
+            "$ref": "#/$defs/Assignment"
+          },
+          "type": "array"
+        },
+        "importedAt": {
+          "format": "date-time",
+          "type": "string"
+        },
+        "source": {
+          "const": "excel",
+          "default": "excel",
+          "type": "string"
+        },
+        "weekStart": {
+          "format": "date",
+          "type": "string"
+        }
+      },
+      "required": [
+        "weekStart",
+        "assignments",
+        "importedAt"
+      ],
+      "title": "HistoryWeek",
+      "type": "object"
+    },
+    "ImportCommit": {
+      "additionalProperties": false,
+      "description": "The subset of a preview the manager confirmed (body of ``/setup/import/commit``).",
+      "properties": {
+        "employees": {
+          "items": {
+            "$ref": "#/$defs/CommitEmployee"
+          },
+          "type": "array"
+        },
+        "historyWeek": {
+          "items": {
+            "$ref": "#/$defs/ImportedShift"
+          },
+          "type": "array"
+        },
+        "leave": {
+          "items": {
+            "$ref": "#/$defs/ImportedLeave"
+          },
+          "type": "array"
+        },
+        "rules": {
+          "items": {
+            "$ref": "#/$defs/CommitRule"
+          },
+          "type": "array"
+        }
+      },
+      "required": [
+        "employees"
+      ],
+      "title": "ImportCommit",
+      "type": "object"
+    },
+    "ImportPreview": {
+      "additionalProperties": false,
+      "description": "Everything the importer found. Nothing is saved until ``/setup/import/commit``.",
+      "properties": {
+        "dates": {
+          "items": {
+            "format": "date",
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "daysOff": {
+          "items": {
+            "$ref": "#/$defs/ImportedDayOff"
+          },
+          "type": "array"
+        },
+        "employees": {
+          "items": {
+            "$ref": "#/$defs/ImportedEmployee"
+          },
+          "type": "array"
+        },
+        "historyWeek": {
+          "items": {
+            "$ref": "#/$defs/ImportedShift"
+          },
+          "type": "array"
+        },
+        "leave": {
+          "items": {
+            "$ref": "#/$defs/ImportedLeave"
+          },
+          "type": "array"
+        },
+        "notes": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "sheet": {
+          "type": "string"
+        },
+        "skipped": {
+          "items": {
+            "$ref": "#/$defs/SkippedCell"
+          },
+          "type": "array"
+        },
+        "suggestedRules": {
+          "items": {
+            "$ref": "#/$defs/SuggestedRule"
+          },
+          "type": "array"
+        },
+        "warnings": {
+          "items": {
+            "$ref": "#/$defs/ImportWarning"
+          },
+          "type": "array"
+        }
+      },
+      "required": [
+        "sheet",
+        "dates",
+        "employees",
+        "historyWeek",
+        "leave",
+        "daysOff",
+        "suggestedRules",
+        "warnings",
+        "skipped"
+      ],
+      "title": "ImportPreview",
+      "type": "object"
+    },
+    "ImportResult": {
+      "additionalProperties": false,
+      "properties": {
+        "created": {
+          "items": {
+            "$ref": "#/$defs/Employee"
+          },
+          "type": "array"
+        },
+        "historyWeek": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/HistoryWeek"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "leave": {
+          "items": {
+            "$ref": "#/$defs/LeaveRecord"
+          },
+          "type": "array"
+        },
+        "matched": {
+          "items": {
+            "$ref": "#/$defs/Employee"
+          },
+          "type": "array"
+        },
+        "rules": {
+          "items": {
+            "$ref": "#/$defs/Rule"
+          },
+          "type": "array"
+        }
+      },
+      "required": [
+        "created",
+        "matched"
+      ],
+      "title": "ImportResult",
+      "type": "object"
+    },
+    "ImportWarning": {
+      "additionalProperties": false,
+      "properties": {
+        "code": {
+          "type": "string"
+        },
+        "date": {
+          "anyOf": [
+            {
+              "format": "date",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "employeeKey": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "message": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "code",
+        "message"
+      ],
+      "title": "ImportWarning",
+      "type": "object"
+    },
+    "ImportedDayOff": {
+      "additionalProperties": false,
+      "properties": {
+        "date": {
+          "format": "date",
+          "type": "string"
+        },
+        "employeeKey": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "employeeKey",
+        "date"
+      ],
+      "title": "ImportedDayOff",
+      "type": "object"
+    },
+    "ImportedEmployee": {
+      "additionalProperties": false,
+      "properties": {
+        "contractHours": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "existingId": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "key": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        },
+        "shifts": {
+          "default": 0,
+          "type": "integer"
+        }
+      },
+      "required": [
+        "key",
+        "name"
+      ],
+      "title": "ImportedEmployee",
+      "type": "object"
+    },
+    "ImportedLeave": {
+      "additionalProperties": false,
+      "properties": {
+        "employeeKey": {
+          "type": "string"
+        },
+        "end": {
+          "format": "date",
+          "type": "string"
+        },
+        "start": {
+          "format": "date",
+          "type": "string"
+        }
+      },
+      "required": [
+        "employeeKey",
+        "start",
+        "end"
+      ],
+      "title": "ImportedLeave",
+      "type": "object"
+    },
+    "ImportedShift": {
+      "additionalProperties": false,
+      "description": "One worked shift found in the sheet; ``employee_key`` names a preview employee.",
+      "properties": {
+        "date": {
+          "format": "date",
+          "type": "string"
+        },
+        "employeeKey": {
+          "type": "string"
+        },
+        "end": {
+          "type": "string"
+        },
+        "start": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "employeeKey",
+        "date",
+        "start",
+        "end"
+      ],
+      "title": "ImportedShift",
+      "type": "object"
+    },
+    "Job": {
+      "additionalProperties": false,
+      "properties": {
+        "baseVersion": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "createdAt": {
+          "format": "date-time",
+          "type": "string"
+        },
+        "error": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "fromDate": {
+          "anyOf": [
+            {
+              "format": "date",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "id": {
+          "type": "string"
+        },
+        "kind": {
+          "enum": [
+            "generate",
+            "replan"
+          ],
+          "type": "string"
+        },
+        "month": {
+          "type": "string"
+        },
+        "planVersion": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "status": {
+          "default": "queued",
+          "enum": [
+            "queued",
+            "running",
+            "succeeded",
+            "failed"
+          ],
+          "type": "string"
+        },
+        "updatedAt": {
+          "format": "date-time",
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "kind",
+        "month",
+        "createdAt",
+        "updatedAt"
+      ],
+      "title": "Job",
+      "type": "object"
+    },
+    "JobAccepted": {
+      "additionalProperties": false,
+      "properties": {
+        "jobId": {
+          "type": "string"
+        },
+        "status": {
+          "enum": [
+            "queued",
+            "running",
+            "succeeded",
+            "failed"
+          ],
+          "type": "string"
+        }
+      },
+      "required": [
+        "jobId",
+        "status"
+      ],
+      "title": "JobAccepted",
+      "type": "object"
+    },
+    "LeaveBalance": {
+      "additionalProperties": false,
+      "properties": {
+        "allowance": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "byType": {
+          "additionalProperties": {
+            "type": "number"
+          },
+          "type": "object"
+        },
+        "countingBasis": {
+          "type": "integer"
+        },
+        "employeeId": {
+          "type": "string"
+        },
+        "remaining": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "used": {
+          "type": "number"
+        },
+        "year": {
+          "type": "integer"
+        }
+      },
+      "required": [
+        "employeeId",
+        "year",
+        "allowance",
+        "used",
+        "remaining",
+        "byType",
+        "countingBasis"
+      ],
+      "title": "LeaveBalance",
+      "type": "object"
+    },
+    "LeaveRecord": {
+      "additionalProperties": false,
+      "properties": {
+        "employeeId": {
+          "type": "string"
+        },
+        "end": {
+          "format": "date",
+          "type": "string"
+        },
+        "id": {
+          "type": "string"
+        },
+        "note": {
+          "default": "",
+          "maxLength": 500,
+          "type": "string"
+        },
+        "start": {
+          "format": "date",
+          "type": "string"
+        },
+        "type": {
+          "$ref": "#/$defs/LeaveType",
+          "default": "annual"
+        }
+      },
+      "required": [
+        "id",
+        "employeeId",
+        "start",
+        "end"
+      ],
+      "title": "LeaveRecord",
+      "type": "object"
+    },
+    "LeaveType": {
+      "enum": [
+        "annual",
+        "sick",
+        "other"
+      ],
+      "title": "LeaveType",
+      "type": "string"
+    },
+    "OverrideRecord": {
+      "additionalProperties": false,
+      "properties": {
+        "closed": {
+          "default": false,
+          "type": "boolean"
+        },
+        "date": {
+          "format": "date",
+          "type": "string"
+        },
+        "id": {
+          "type": "string"
+        },
+        "slots": {
+          "anyOf": [
+            {
+              "items": {
+                "$ref": "#/$defs/Slot"
+              },
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        }
+      },
+      "required": [
+        "date",
+        "id"
+      ],
+      "title": "OverrideRecord",
+      "type": "object"
+    },
+    "PeakFloor": {
+      "additionalProperties": false,
+      "properties": {
+        "fromHour": {
+          "default": 8,
+          "type": "integer"
+        },
+        "minStaff": {
+          "default": 5,
+          "type": "integer"
+        },
+        "toHour": {
+          "default": 21,
+          "type": "integer"
+        },
+        "weekdays": {
+          "items": {
+            "type": "integer"
+          },
+          "type": "array"
+        }
+      },
+      "title": "PeakFloor",
+      "type": "object"
+    },
+    "PlanDiff": {
+      "additionalProperties": false,
+      "properties": {
+        "changes": {
+          "items": {
+            "$ref": "#/$defs/AssignmentChange"
+          },
+          "type": "array"
+        },
+        "fromVersion": {
+          "type": "integer"
+        },
+        "month": {
+          "type": "string"
+        },
+        "toVersion": {
+          "type": "integer"
+        }
+      },
+      "required": [
+        "month",
+        "fromVersion",
+        "toVersion",
+        "changes"
+      ],
+      "title": "PlanDiff",
+      "type": "object"
+    },
+    "PlanEdit": {
+      "additionalProperties": false,
+      "description": "PUT /plans/{month}/v/{n}: the full edited assignment list; saved as version n+1.",
+      "properties": {
+        "assignments": {
+          "items": {
+            "$ref": "#/$defs/Assignment"
+          },
+          "type": "array"
+        }
+      },
+      "required": [
+        "assignments"
+      ],
+      "title": "PlanEdit",
+      "type": "object"
+    },
+    "PlanIndex": {
+      "additionalProperties": false,
+      "properties": {
+        "head": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "month": {
+          "type": "string"
+        },
+        "versions": {
+          "items": {
+            "$ref": "#/$defs/PlanVersionInfo"
+          },
+          "type": "array"
+        }
+      },
+      "required": [
+        "month",
+        "head",
+        "versions"
+      ],
+      "title": "PlanIndex",
+      "type": "object"
+    },
+    "PlanResult": {
+      "additionalProperties": false,
+      "description": "What the solver or the checker said about a version (FR-20).",
+      "properties": {
+        "changedAssignments": {
+          "default": 0,
+          "type": "integer"
+        },
+        "explanations": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "extraDays": {
+          "items": {
+            "$ref": "#/$defs/ExtraDay"
+          },
+          "type": "array"
+        },
+        "shortfalls": {
+          "items": {
+            "$ref": "#/$defs/Shortfall"
+          },
+          "type": "array"
+        },
+        "solveSeconds": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "status": {
+          "anyOf": [
+            {
+              "enum": [
+                "optimal",
+                "feasible",
+                "no_solution"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "summary": {
+          "items": {
+            "$ref": "#/$defs/EmployeeSummary"
+          },
+          "type": "array"
+        },
+        "violations": {
+          "items": {
+            "$ref": "#/$defs/Violation"
+          },
+          "type": "array"
+        }
+      },
+      "title": "PlanResult",
+      "type": "object"
+    },
+    "PlanVersion": {
+      "additionalProperties": false,
+      "properties": {
+        "assignments": {
+          "items": {
+            "$ref": "#/$defs/Assignment"
+          },
+          "type": "array"
+        },
+        "basedOn": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "createdAt": {
+          "format": "date-time",
+          "type": "string"
+        },
+        "dates": {
+          "items": {
+            "format": "date",
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "month": {
+          "type": "string"
+        },
+        "result": {
+          "$ref": "#/$defs/PlanResult"
+        },
+        "source": {
+          "enum": [
+            "generate",
+            "replan",
+            "edit"
+          ],
+          "type": "string"
+        },
+        "version": {
+          "type": "integer"
+        }
+      },
+      "required": [
+        "month",
+        "version",
+        "source",
+        "createdAt",
+        "dates",
+        "assignments"
+      ],
+      "title": "PlanVersion",
+      "type": "object"
+    },
+    "PlanVersionInfo": {
+      "additionalProperties": false,
+      "properties": {
+        "basedOn": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "createdAt": {
+          "format": "date-time",
+          "type": "string"
+        },
+        "source": {
+          "enum": [
+            "generate",
+            "replan",
+            "edit"
+          ],
+          "type": "string"
+        },
+        "version": {
+          "type": "integer"
+        }
+      },
+      "required": [
+        "version",
+        "basedOn",
+        "source",
+        "createdAt"
+      ],
+      "title": "PlanVersionInfo",
+      "type": "object"
+    },
+    "Priority": {
+      "enum": [
+        "low",
+        "normal",
+        "peak"
+      ],
+      "title": "Priority",
+      "type": "string"
+    },
+    "Publication": {
+      "additionalProperties": false,
+      "properties": {
+        "assignments": {
+          "items": {
+            "$ref": "#/$defs/Assignment"
+          },
+          "type": "array"
+        },
+        "changesSincePrevious": {
+          "items": {
+            "$ref": "#/$defs/AssignmentChange"
+          },
+          "type": "array"
+        },
+        "dates": {
+          "items": {
+            "format": "date",
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "leave": {
+          "additionalProperties": {
+            "items": {
+              "format": "date",
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "type": "object"
+        },
+        "month": {
+          "type": "string"
+        },
+        "names": {
+          "additionalProperties": {
+            "type": "string"
+          },
+          "type": "object"
+        },
+        "planVersion": {
+          "type": "integer"
+        },
+        "publishedAt": {
+          "format": "date-time",
+          "type": "string"
+        },
+        "version": {
+          "type": "integer"
+        },
+        "weekStart": {
+          "format": "date",
+          "type": "string"
+        }
+      },
+      "required": [
+        "weekStart",
+        "version",
+        "month",
+        "planVersion",
+        "publishedAt",
+        "dates",
+        "assignments",
+        "names"
+      ],
+      "title": "Publication",
+      "type": "object"
+    },
+    "ReplanRequest": {
+      "additionalProperties": false,
+      "properties": {
+        "baseVersion": {
+          "type": "integer"
+        },
+        "fromDate": {
+          "format": "date",
+          "type": "string"
+        }
+      },
+      "required": [
+        "baseVersion",
+        "fromDate"
+      ],
+      "title": "ReplanRequest",
+      "type": "object"
+    },
+    "Rule": {
+      "additionalProperties": false,
+      "description": "A per-employee limitation or preference (PRD §6.3).",
+      "properties": {
+        "employeeId": {
+          "type": "string"
+        },
+        "from": {
+          "anyOf": [
+            {
+              "format": "date",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "hard": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "id": {
+          "type": "string"
+        },
+        "params": {
+          "additionalProperties": true,
+          "type": "object"
+        },
+        "to": {
+          "anyOf": [
+            {
+              "format": "date",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "type": {
+          "$ref": "#/$defs/RuleType"
+        },
+        "weight": {
+          "default": 10,
+          "maximum": 1000,
+          "minimum": 0,
+          "type": "integer"
+        }
+      },
+      "required": [
+        "id",
+        "type",
+        "employeeId"
+      ],
+      "title": "Rule",
+      "type": "object"
+    },
+    "RuleType": {
+      "enum": [
+        "FAMILY_ONLY",
+        "ALLOWED_SHIFTS",
+        "EARLIEST_START",
+        "LATEST_END",
+        "NEVER_WEEKDAY",
+        "FIXED_DAY_OFF",
+        "UNAVAILABLE_DATE",
+        "MAX_SATURDAYS_MONTH",
+        "MAX_NIGHTS_WEEK",
+        "PREFER_FAMILY",
+        "AVOID_FAMILY",
+        "NOT_WITH",
+        "ALWAYS_WITH",
+        "PINNED_ASSIGNMENT"
+      ],
+      "title": "RuleType",
+      "type": "string"
+    },
+    "Settings": {
+      "additionalProperties": false,
+      "properties": {
+        "allowExtraDay": {
+          "default": true,
+          "type": "boolean"
+        },
+        "balanceFamilies": {
+          "default": true,
+          "type": "boolean"
+        },
+        "fairSaturdays": {
+          "default": true,
+          "type": "boolean"
+        },
+        "leaveCountingBasis": {
+          "default": 5,
+          "enum": [
+            5,
+            6
+          ],
+          "type": "integer"
+        },
+        "maxConsecutiveDays": {
+          "default": 6,
+          "type": "integer"
+        },
+        "minRestHours": {
+          "default": 11,
+          "type": "number"
+        },
+        "numWorkers": {
+          "default": 8,
+          "minimum": 1,
+          "type": "integer"
+        },
+        "peakFloor": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/PeakFloor"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "randomSeed": {
+          "default": 0,
+          "type": "integer"
+        },
+        "seniorCoverage": {
+          "default": false,
+          "type": "boolean"
+        },
+        "timeLimitSeconds": {
+          "default": 20,
+          "exclusiveMinimum": 0,
+          "type": "number"
+        },
+        "weights": {
+          "$ref": "#/$defs/Weights"
+        }
+      },
+      "title": "Settings",
+      "type": "object"
+    },
+    "ShiftType": {
+      "additionalProperties": false,
+      "properties": {
+        "end": {
+          "type": "string"
+        },
+        "id": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        },
+        "start": {
+          "type": "string"
+        },
+        "weekdays": {
+          "items": {
+            "type": "integer"
+          },
+          "minItems": 1,
+          "type": "array"
+        }
+      },
+      "required": [
+        "id",
+        "name",
+        "start",
+        "end",
+        "weekdays"
+      ],
+      "title": "ShiftType",
+      "type": "object"
+    },
+    "Shortfall": {
+      "additionalProperties": false,
+      "properties": {
+        "assigned": {
+          "type": "integer"
+        },
+        "date": {
+          "format": "date",
+          "type": "string"
+        },
+        "hour": {
+          "type": "integer"
+        },
+        "priority": {
+          "$ref": "#/$defs/Priority"
+        },
+        "required": {
+          "type": "integer"
+        }
+      },
+      "required": [
+        "date",
+        "hour",
+        "required",
+        "assigned",
+        "priority"
+      ],
+      "title": "Shortfall",
+      "type": "object"
+    },
+    "SkippedCell": {
+      "additionalProperties": false,
+      "properties": {
+        "cell": {
+          "type": "string"
+        },
+        "reason": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "cell",
+        "reason"
+      ],
+      "title": "SkippedCell",
+      "type": "object"
+    },
+    "Slot": {
+      "additionalProperties": false,
+      "description": "One opening hour ``[hour:00, hour+1:00)`` and its minimum headcount.",
+      "properties": {
+        "hour": {
+          "maximum": 23,
+          "minimum": 0,
+          "type": "integer"
+        },
+        "minStaff": {
+          "minimum": 0,
+          "type": "integer"
+        },
+        "priority": {
+          "$ref": "#/$defs/Priority",
+          "default": "normal"
+        }
+      },
+      "required": [
+        "hour",
+        "minStaff"
+      ],
+      "title": "Slot",
+      "type": "object"
+    },
+    "StaffingCurve": {
+      "additionalProperties": false,
+      "description": "GET/PUT /staffing-curve body: weekday (0 = Mon) -> slots.",
+      "properties": {
+        "weekdays": {
+          "additionalProperties": {
+            "items": {
+              "$ref": "#/$defs/Slot"
+            },
+            "type": "array"
+          },
+          "type": "object"
+        }
+      },
+      "required": [
+        "weekdays"
+      ],
+      "title": "StaffingCurve",
+      "type": "object"
+    },
+    "SuggestedRule": {
+      "additionalProperties": false,
+      "properties": {
+        "employeeKey": {
+          "type": "string"
+        },
+        "message": {
+          "type": "string"
+        },
+        "params": {
+          "additionalProperties": true,
+          "type": "object"
+        },
+        "type": {
+          "$ref": "#/$defs/RuleType"
+        }
+      },
+      "required": [
+        "employeeKey",
+        "type",
+        "message"
+      ],
+      "title": "SuggestedRule",
+      "type": "object"
+    },
+    "ValidationResult": {
+      "additionalProperties": false,
+      "properties": {
+        "extraDays": {
+          "items": {
+            "$ref": "#/$defs/ExtraDay"
+          },
+          "type": "array"
+        },
+        "hard": {
+          "items": {
+            "$ref": "#/$defs/Violation"
+          },
+          "type": "array"
+        },
+        "shortfalls": {
+          "items": {
+            "$ref": "#/$defs/Shortfall"
+          },
+          "type": "array"
+        },
+        "summary": {
+          "items": {
+            "$ref": "#/$defs/EmployeeSummary"
+          },
+          "type": "array"
+        },
+        "warnings": {
+          "items": {
+            "$ref": "#/$defs/Violation"
+          },
+          "type": "array"
+        }
+      },
+      "required": [
+        "hard",
+        "warnings",
+        "shortfalls",
+        "extraDays",
+        "summary"
+      ],
+      "title": "ValidationResult",
+      "type": "object"
+    },
+    "Violation": {
+      "additionalProperties": false,
+      "properties": {
+        "code": {
+          "type": "string"
+        },
+        "date": {
+          "anyOf": [
+            {
+              "format": "date",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "employeeId": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "message": {
+          "type": "string"
+        },
+        "ruleId": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "severity": {
+          "enum": [
+            "hard",
+            "policy",
+            "soft"
+          ],
+          "type": "string"
+        }
+      },
+      "required": [
+        "code",
+        "severity",
+        "message"
+      ],
+      "title": "Violation",
+      "type": "object"
+    },
+    "Weights": {
+      "additionalProperties": false,
+      "description": "Objective weights, heaviest first (PRD §8.5). All are configurable.",
+      "properties": {
+        "contractBreach": {
+          "default": 200000,
+          "type": "integer"
+        },
+        "extraDay": {
+          "default": 8000,
+          "type": "integer"
+        },
+        "extraDaySpread": {
+          "default": 2000,
+          "type": "integer"
+        },
+        "familyBalance": {
+          "default": 20,
+          "type": "integer"
+        },
+        "floorBreach": {
+          "default": 100000,
+          "type": "integer"
+        },
+        "preferenceUnit": {
+          "default": 10,
+          "type": "integer"
+        },
+        "saturdaySpread": {
+          "default": 200,
+          "type": "integer"
+        },
+        "seniorMissing": {
+          "default": 500,
+          "type": "integer"
+        },
+        "shortEscalation": {
+          "default": 4,
+          "type": "integer"
+        },
+        "shortLow": {
+          "default": 1000,
+          "type": "integer"
+        },
+        "shortNormal": {
+          "default": 3000,
+          "type": "integer"
+        },
+        "shortPeak": {
+          "default": 6000,
+          "type": "integer"
+        },
+        "stabilityChange": {
+          "default": 100,
+          "type": "integer"
+        },
+        "surplusOffPeak": {
+          "default": 1,
+          "type": "integer"
+        }
+      },
+      "title": "Weights",
+      "type": "object"
+    }
+  }
+}

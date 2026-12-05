@@ -1,0 +1,783 @@
+{
+  "employees": [
+    {
+      "active": true,
+      "contractHours": 8,
+      "daysPerWeek": 5,
+      "id": "e01",
+      "leaveAllowance": {},
+      "name": "Manos",
+      "note": "",
+      "tags": [
+        "manager",
+        "senior"
+      ]
+    },
+    {
+      "active": true,
+      "contractHours": 8,
+      "daysPerWeek": 5,
+      "id": "e02",
+      "leaveAllowance": {},
+      "name": "Daphne",
+      "note": "",
+      "tags": [
+        "senior"
+      ]
+    },
+    {
+      "active": true,
+      "contractHours": 8,
+      "daysPerWeek": 5,
+      "id": "e03",
+      "leaveAllowance": {},
+      "name": "Fotis",
+      "note": "",
+      "tags": []
+    },
+    {
+      "active": true,
+      "contractHours": 8,
+      "daysPerWeek": 5,
+      "id": "e04",
+      "leaveAllowance": {},
+      "name": "Giorgos",
+      "note": "",
+      "tags": []
+    },
+    {
+      "active": true,
+      "contractHours": 8,
+      "daysPerWeek": 5,
+      "id": "e05",
+      "leaveAllowance": {},
+      "name": "Ioanna",
+      "note": "",
+      "tags": [
+        "senior"
+      ]
+    },
+    {
+      "active": true,
+      "contractHours": 8,
+      "daysPerWeek": 5,
+      "id": "e06",
+      "leaveAllowance": {},
+      "name": "Kostas",
+      "note": "",
+      "tags": []
+    },
+    {
+      "active": true,
+      "contractHours": 8,
+      "daysPerWeek": 5,
+      "id": "e07",
+      "leaveAllowance": {},
+      "name": "Nefeli",
+      "note": "",
+      "tags": []
+    },
+    {
+      "active": true,
+      "contractHours": 8,
+      "daysPerWeek": 5,
+      "id": "e08",
+      "leaveAllowance": {},
+      "name": "Orestis",
+      "note": "",
+      "tags": []
+    },
+    {
+      "active": true,
+      "contractHours": 8,
+      "daysPerWeek": 5,
+      "id": "e09",
+      "leaveAllowance": {},
+      "name": "Petros",
+      "note": "",
+      "tags": []
+    },
+    {
+      "active": true,
+      "contractHours": 8,
+      "daysPerWeek": 5,
+      "id": "e10",
+      "leaveAllowance": {},
+      "name": "Alexis",
+      "note": "",
+      "tags": []
+    },
+    {
+      "active": true,
+      "contractHours": 8,
+      "daysPerWeek": 5,
+      "id": "e11",
+      "leaveAllowance": {},
+      "name": "Eleni",
+      "note": "",
+      "tags": []
+    },
+    {
+      "active": true,
+      "contractHours": 7,
+      "daysPerWeek": 5,
+      "id": "e12",
+      "leaveAllowance": {},
+      "name": "Lena",
+      "note": "",
+      "tags": []
+    },
+    {
+      "active": true,
+      "contractHours": 7,
+      "daysPerWeek": 5,
+      "id": "e13",
+      "leaveAllowance": {},
+      "name": "Rena",
+      "note": "",
+      "tags": []
+    },
+    {
+      "active": true,
+      "contractHours": 6,
+      "daysPerWeek": 5,
+      "id": "e14",
+      "leaveAllowance": {},
+      "name": "Stelios",
+      "note": "",
+      "tags": []
+    },
+    {
+      "active": true,
+      "contractHours": 6,
+      "daysPerWeek": 5,
+      "id": "e15",
+      "leaveAllowance": {},
+      "name": "Thalia",
+      "note": "",
+      "tags": []
+    }
+  ],
+  "settings": {
+    "allowExtraDay": true,
+    "balanceFamilies": true,
+    "fairSaturdays": true,
+    "leaveCountingBasis": 5,
+    "maxConsecutiveDays": 6,
+    "minRestHours": 11.0,
+    "numWorkers": 8,
+    "peakFloor": {
+      "fromHour": 8,
+      "minStaff": 5,
+      "toHour": 21,
+      "weekdays": [
+        0,
+        1,
+        2,
+        3,
+        4
+      ]
+    },
+    "randomSeed": 0,
+    "seniorCoverage": false,
+    "timeLimitSeconds": 20.0,
+    "weights": {
+      "contractBreach": 200000,
+      "extraDay": 8000,
+      "extraDaySpread": 2000,
+      "familyBalance": 20,
+      "floorBreach": 100000,
+      "preferenceUnit": 10,
+      "saturdaySpread": 200,
+      "seniorMissing": 500,
+      "shortEscalation": 4,
+      "shortLow": 1000,
+      "shortNormal": 3000,
+      "shortPeak": 6000,
+      "stabilityChange": 100,
+      "surplusOffPeak": 1
+    }
+  },
+  "shiftTypes": [
+    {
+      "end": "15:00",
+      "id": "m07",
+      "name": "07-15",
+      "start": "07:00",
+      "weekdays": [
+        0,
+        1,
+        2,
+        3,
+        4
+      ]
+    },
+    {
+      "end": "16:00",
+      "id": "m08",
+      "name": "08-16",
+      "start": "08:00",
+      "weekdays": [
+        0,
+        1,
+        2,
+        3,
+        4
+      ]
+    },
+    {
+      "end": "21:00",
+      "id": "b13",
+      "name": "13-21",
+      "start": "13:00",
+      "weekdays": [
+        0,
+        1,
+        2,
+        3,
+        4
+      ]
+    },
+    {
+      "end": "23:00",
+      "id": "n15",
+      "name": "15-23",
+      "start": "15:00",
+      "weekdays": [
+        0,
+        1,
+        2,
+        3,
+        4
+      ]
+    },
+    {
+      "end": "18:00",
+      "id": "sat8",
+      "name": "Sat 10-18",
+      "start": "10:00",
+      "weekdays": [
+        5
+      ]
+    },
+    {
+      "end": "15:00",
+      "id": "m08s",
+      "name": "08-15",
+      "start": "08:00",
+      "weekdays": [
+        0,
+        1,
+        2,
+        3,
+        4
+      ]
+    },
+    {
+      "end": "21:00",
+      "id": "b14",
+      "name": "14-21",
+      "start": "14:00",
+      "weekdays": [
+        0,
+        1,
+        2,
+        3,
+        4
+      ]
+    },
+    {
+      "end": "23:00",
+      "id": "n16",
+      "name": "16-23",
+      "start": "16:00",
+      "weekdays": [
+        0,
+        1,
+        2,
+        3,
+        4
+      ]
+    },
+    {
+      "end": "22:00",
+      "id": "n16s",
+      "name": "16-22",
+      "start": "16:00",
+      "weekdays": [
+        0,
+        1,
+        2,
+        3,
+        4
+      ]
+    },
+    {
+      "end": "23:00",
+      "id": "n17",
+      "name": "17-23",
+      "start": "17:00",
+      "weekdays": [
+        0,
+        1,
+        2,
+        3,
+        4
+      ]
+    }
+  ],
+  "staffingCurve": {
+    "0": [
+      {
+        "hour": 7,
+        "minStaff": 3,
+        "priority": "low"
+      },
+      {
+        "hour": 8,
+        "minStaff": 6,
+        "priority": "normal"
+      },
+      {
+        "hour": 9,
+        "minStaff": 6,
+        "priority": "normal"
+      },
+      {
+        "hour": 10,
+        "minStaff": 6,
+        "priority": "normal"
+      },
+      {
+        "hour": 11,
+        "minStaff": 6,
+        "priority": "normal"
+      },
+      {
+        "hour": 12,
+        "minStaff": 6,
+        "priority": "normal"
+      },
+      {
+        "hour": 13,
+        "minStaff": 6,
+        "priority": "normal"
+      },
+      {
+        "hour": 14,
+        "minStaff": 6,
+        "priority": "normal"
+      },
+      {
+        "hour": 15,
+        "minStaff": 7,
+        "priority": "peak"
+      },
+      {
+        "hour": 16,
+        "minStaff": 7,
+        "priority": "peak"
+      },
+      {
+        "hour": 17,
+        "minStaff": 7,
+        "priority": "peak"
+      },
+      {
+        "hour": 18,
+        "minStaff": 7,
+        "priority": "peak"
+      },
+      {
+        "hour": 19,
+        "minStaff": 7,
+        "priority": "peak"
+      },
+      {
+        "hour": 20,
+        "minStaff": 7,
+        "priority": "peak"
+      },
+      {
+        "hour": 21,
+        "minStaff": 6,
+        "priority": "normal"
+      },
+      {
+        "hour": 22,
+        "minStaff": 5,
+        "priority": "low"
+      }
+    ],
+    "1": [
+      {
+        "hour": 7,
+        "minStaff": 3,
+        "priority": "low"
+      },
+      {
+        "hour": 8,
+        "minStaff": 6,
+        "priority": "normal"
+      },
+      {
+        "hour": 9,
+        "minStaff": 6,
+        "priority": "normal"
+      },
+      {
+        "hour": 10,
+        "minStaff": 6,
+        "priority": "normal"
+      },
+      {
+        "hour": 11,
+        "minStaff": 6,
+        "priority": "normal"
+      },
+      {
+        "hour": 12,
+        "minStaff": 6,
+        "priority": "normal"
+      },
+      {
+        "hour": 13,
+        "minStaff": 6,
+        "priority": "normal"
+      },
+      {
+        "hour": 14,
+        "minStaff": 6,
+        "priority": "normal"
+      },
+      {
+        "hour": 15,
+        "minStaff": 7,
+        "priority": "peak"
+      },
+      {
+        "hour": 16,
+        "minStaff": 7,
+        "priority": "peak"
+      },
+      {
+        "hour": 17,
+        "minStaff": 7,
+        "priority": "peak"
+      },
+      {
+        "hour": 18,
+        "minStaff": 7,
+        "priority": "peak"
+      },
+      {
+        "hour": 19,
+        "minStaff": 7,
+        "priority": "peak"
+      },
+      {
+        "hour": 20,
+        "minStaff": 7,
+        "priority": "peak"
+      },
+      {
+        "hour": 21,
+        "minStaff": 6,
+        "priority": "normal"
+      },
+      {
+        "hour": 22,
+        "minStaff": 5,
+        "priority": "low"
+      }
+    ],
+    "2": [
+      {
+        "hour": 7,
+        "minStaff": 3,
+        "priority": "low"
+      },
+      {
+        "hour": 8,
+        "minStaff": 6,
+        "priority": "normal"
+      },
+      {
+        "hour": 9,
+        "minStaff": 6,
+        "priority": "normal"
+      },
+      {
+        "hour": 10,
+        "minStaff": 6,
+        "priority": "normal"
+      },
+      {
+        "hour": 11,
+        "minStaff": 6,
+        "priority": "normal"
+      },
+      {
+        "hour": 12,
+        "minStaff": 6,
+        "priority": "normal"
+      },
+      {
+        "hour": 13,
+        "minStaff": 6,
+        "priority": "normal"
+      },
+      {
+        "hour": 14,
+        "minStaff": 6,
+        "priority": "normal"
+      },
+      {
+        "hour": 15,
+        "minStaff": 7,
+        "priority": "peak"
+      },
+      {
+        "hour": 16,
+        "minStaff": 7,
+        "priority": "peak"
+      },
+      {
+        "hour": 17,
+        "minStaff": 7,
+        "priority": "peak"
+      },
+      {
+        "hour": 18,
+        "minStaff": 7,
+        "priority": "peak"
+      },
+      {
+        "hour": 19,
+        "minStaff": 7,
+        "priority": "peak"
+      },
+      {
+        "hour": 20,
+        "minStaff": 7,
+        "priority": "peak"
+      },
+      {
+        "hour": 21,
+        "minStaff": 6,
+        "priority": "normal"
+      },
+      {
+        "hour": 22,
+        "minStaff": 5,
+        "priority": "low"
+      }
+    ],
+    "3": [
+      {
+        "hour": 7,
+        "minStaff": 3,
+        "priority": "low"
+      },
+      {
+        "hour": 8,
+        "minStaff": 6,
+        "priority": "normal"
+      },
+      {
+        "hour": 9,
+        "minStaff": 6,
+        "priority": "normal"
+      },
+      {
+        "hour": 10,
+        "minStaff": 6,
+        "priority": "normal"
+      },
+      {
+        "hour": 11,
+        "minStaff": 6,
+        "priority": "normal"
+      },
+      {
+        "hour": 12,
+        "minStaff": 6,
+        "priority": "normal"
+      },
+      {
+        "hour": 13,
+        "minStaff": 6,
+        "priority": "normal"
+      },
+      {
+        "hour": 14,
+        "minStaff": 6,
+        "priority": "normal"
+      },
+      {
+        "hour": 15,
+        "minStaff": 7,
+        "priority": "peak"
+      },
+      {
+        "hour": 16,
+        "minStaff": 7,
+        "priority": "peak"
+      },
+      {
+        "hour": 17,
+        "minStaff": 7,
+        "priority": "peak"
+      },
+      {
+        "hour": 18,
+        "minStaff": 7,
+        "priority": "peak"
+      },
+      {
+        "hour": 19,
+        "minStaff": 7,
+        "priority": "peak"
+      },
+      {
+        "hour": 20,
+        "minStaff": 7,
+        "priority": "peak"
+      },
+      {
+        "hour": 21,
+        "minStaff": 6,
+        "priority": "normal"
+      },
+      {
+        "hour": 22,
+        "minStaff": 5,
+        "priority": "low"
+      }
+    ],
+    "4": [
+      {
+        "hour": 7,
+        "minStaff": 3,
+        "priority": "low"
+      },
+      {
+        "hour": 8,
+        "minStaff": 6,
+        "priority": "normal"
+      },
+      {
+        "hour": 9,
+        "minStaff": 6,
+        "priority": "normal"
+      },
+      {
+        "hour": 10,
+        "minStaff": 6,
+        "priority": "normal"
+      },
+      {
+        "hour": 11,
+        "minStaff": 6,
+        "priority": "normal"
+      },
+      {
+        "hour": 12,
+        "minStaff": 6,
+        "priority": "normal"
+      },
+      {
+        "hour": 13,
+        "minStaff": 6,
+        "priority": "normal"
+      },
+      {
+        "hour": 14,
+        "minStaff": 6,
+        "priority": "normal"
+      },
+      {
+        "hour": 15,
+        "minStaff": 7,
+        "priority": "peak"
+      },
+      {
+        "hour": 16,
+        "minStaff": 7,
+        "priority": "peak"
+      },
+      {
+        "hour": 17,
+        "minStaff": 7,
+        "priority": "peak"
+      },
+      {
+        "hour": 18,
+        "minStaff": 7,
+        "priority": "peak"
+      },
+      {
+        "hour": 19,
+        "minStaff": 7,
+        "priority": "peak"
+      },
+      {
+        "hour": 20,
+        "minStaff": 7,
+        "priority": "peak"
+      },
+      {
+        "hour": 21,
+        "minStaff": 6,
+        "priority": "normal"
+      },
+      {
+        "hour": 22,
+        "minStaff": 5,
+        "priority": "low"
+      }
+    ],
+    "5": [
+      {
+        "hour": 10,
+        "minStaff": 5,
+        "priority": "normal"
+      },
+      {
+        "hour": 11,
+        "minStaff": 5,
+        "priority": "normal"
+      },
+      {
+        "hour": 12,
+        "minStaff": 5,
+        "priority": "normal"
+      },
+      {
+        "hour": 13,
+        "minStaff": 5,
+        "priority": "normal"
+      },
+      {
+        "hour": 14,
+        "minStaff": 5,
+        "priority": "normal"
+      },
+      {
+        "hour": 15,
+        "minStaff": 5,
+        "priority": "normal"
+      },
+      {
+        "hour": 16,
+        "minStaff": 5,
+        "priority": "normal"
+      },
+      {
+        "hour": 17,
+        "minStaff": 5,
+        "priority": "normal"
+      }
+    ]
+  }
+}

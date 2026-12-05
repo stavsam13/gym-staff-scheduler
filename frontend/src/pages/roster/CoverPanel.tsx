@@ -50,7 +50,8 @@ export function CoverPanel({
   const names = new Map(data.employees.map((e) => [e.id, e.name]))
   const person = employeeId ? names.get(employeeId) : undefined
   const own = editor.assignments.find((a) => a.employeeId === employeeId && a.date === date)
-  const [mode, setMode] = useState<Mode>('replace')
+  // most cover is a swap: start there, "can't come" is one tap away
+  const [mode, setMode] = useState<Mode>('swap')
   const [slot, setSlot] = useState(question.shift ?? '')
   const [showAll, setShowAll] = useState(false)
   const ref = useRef<HTMLElement>(null)

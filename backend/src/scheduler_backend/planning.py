@@ -12,7 +12,7 @@ import io
 from collections.abc import Iterable
 
 from scheduler_solver.checker import WEEKDAY_NAMES, check, fmt_day
-from scheduler_solver.cover import who_can_cover
+from scheduler_solver.cover import drop_targets, who_can_cover
 from scheduler_solver.rules import describe
 from scheduler_solver.schema import (
     Assignment,
@@ -32,6 +32,8 @@ from scheduler_backend.models import (
     AssignmentChange,
     CoverRequest,
     CoverResponse,
+    DropCheck,
+    DropResponse,
     Employee,
     LeaveBalance,
     LeaveRecord,
@@ -435,6 +437,22 @@ def cover_unsaved(
         show_all=req.show_all,
     )
     return CoverResponse(date=req.date, start=start, end=end, candidates=candidates)
+
+
+def drops_unsaved(repo: Repository, month: str, req: DropCheck) -> DropResponse:
+    """Where the shift of ``req.employee_id`` on ``req.date`` can be dragged to."""
+    if not 1 <= len(req.dates) <= 7:
+        raise InvalidRequestError("dates must be the days of one week")
+    days = set(month_dates(month))
+    outside = [d for d in [req.date, *req.dates] if d not in days]
+    if outside:
+        raise InvalidRequestError(f"{outside[0]} is not in planning month {month}")
+    _inside_month(month, req.assignments)
+    if not any(a.employee_id == req.employee_id and a.date == req.date for a in req.assignments):
+        raise InvalidRequestError(f"{req.employee_id} does not work on {req.date}")
+    inp = solver_input(repo, month)
+    targets = drop_targets(inp, req.assignments, req.date, req.employee_id, req.dates)
+    return DropResponse(date=req.date, employee_id=req.employee_id, targets=targets)
 
 
 def _cells(assignments: Iterable[Assignment]) -> dict[tuple[str, dt.date], str]:

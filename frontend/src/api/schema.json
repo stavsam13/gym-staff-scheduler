@@ -327,6 +327,134 @@
       "title": "CoverResponse",
       "type": "object"
     },
+    "DropCheck": {
+      "additionalProperties": false,
+      "description": "POST /plans/{month}/drops: where a shift can be dragged to, on unsaved edits.",
+      "properties": {
+        "assignments": {
+          "items": {
+            "$ref": "#/$defs/Assignment"
+          },
+          "type": "array"
+        },
+        "date": {
+          "format": "date",
+          "type": "string"
+        },
+        "dates": {
+          "items": {
+            "format": "date",
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "employeeId": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "date",
+        "employeeId",
+        "dates",
+        "assignments"
+      ],
+      "title": "DropCheck",
+      "type": "object"
+    },
+    "DropResponse": {
+      "additionalProperties": false,
+      "properties": {
+        "date": {
+          "format": "date",
+          "type": "string"
+        },
+        "employeeId": {
+          "type": "string"
+        },
+        "targets": {
+          "items": {
+            "$ref": "#/$defs/DropTarget"
+          },
+          "type": "array"
+        }
+      },
+      "required": [
+        "date",
+        "employeeId",
+        "targets"
+      ],
+      "title": "DropResponse",
+      "type": "object"
+    },
+    "DropTarget": {
+      "additionalProperties": false,
+      "description": "Where one person's shift can go when the manager drags it onto another cell.",
+      "properties": {
+        "changes": {
+          "items": {
+            "$ref": "#/$defs/Assignment"
+          },
+          "type": "array"
+        },
+        "date": {
+          "format": "date",
+          "type": "string"
+        },
+        "employeeId": {
+          "type": "string"
+        },
+        "kind": {
+          "enum": [
+            "give",
+            "swap",
+            "swap_days",
+            "none"
+          ],
+          "type": "string"
+        },
+        "missingHoursAfter": {
+          "default": 0,
+          "type": "integer"
+        },
+        "newViolations": {
+          "items": {
+            "$ref": "#/$defs/Violation"
+          },
+          "type": "array"
+        },
+        "reason": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "score": {
+          "default": 0,
+          "type": "integer"
+        },
+        "status": {
+          "enum": [
+            "ok",
+            "cost",
+            "invalid"
+          ],
+          "type": "string"
+        }
+      },
+      "required": [
+        "employeeId",
+        "date",
+        "kind",
+        "status"
+      ],
+      "title": "DropTarget",
+      "type": "object"
+    },
     "Employee": {
       "additionalProperties": false,
       "description": "A trainer (FR-1). Only scheduling data: limitations live in rules, never reasons.",

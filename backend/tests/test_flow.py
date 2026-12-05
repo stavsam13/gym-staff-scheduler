@@ -85,6 +85,18 @@ def test_monthly_cycle(staffed: Env) -> None:
     cover_outside = {**body, "date": "2027-03-03", "assignments": plan["assignments"]}
     assert c.post(f"/plans/{MONTH}/cover", cover_outside).status == 422
 
+    # Drag the same shift: every other trainer's cell of that week says what dropping does
+    week = [f"2027-02-0{d}" for d in range(1, 7)]
+    drag = {"date": "2027-02-03", "employeeId": sick, "dates": week}
+    drops = c.post(f"/plans/{MONTH}/drops", {**drag, "assignments": plan["assignments"]})
+    assert drops.status == 200
+    targets = drops.json["targets"]
+    assert len(targets) == 14 * 6
+    assert {t["kind"] for t in targets} <= {"give", "swap", "swap_days", "none"}
+    assert any(t["status"] != "invalid" for t in targets)
+    off_day = {**drag, "date": "2027-02-07", "assignments": plan["assignments"]}
+    assert c.post(f"/plans/{MONTH}/drops", off_day).status == 422
+
     # Apply the best candidate as a manual edit -> v2
     edited = [
         a

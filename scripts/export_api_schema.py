@@ -49,6 +49,7 @@ RESPONSES: list[type[BaseModel]] = [
     m.PlanIndex,
     m.PlanDiff,
     m.CoverResponse,
+    m.DropResponse,
     m.ValidationResult,
     m.Publication,
     m.Job,
@@ -65,6 +66,7 @@ REQUESTS: list[type[BaseModel]] = [
     m.ReplanRequest,
     m.CoverRequest,
     m.CoverCheck,
+    m.DropCheck,
     m.ImportCommit,
 ]
 

@@ -101,6 +101,40 @@ export interface CoverResponse {
   start: string
 }
 /**
+ * POST /plans/{month}/drops: where a shift can be dragged to, on unsaved edits.
+ *
+ * This interface was referenced by `GymSchedulerApi`'s JSON-Schema
+ * via the `definition` "DropCheck".
+ */
+export interface DropCheck {
+  assignments: Assignment[]
+  date: string
+  dates: string[]
+  employeeId: string
+}
+export interface DropResponse {
+  date: string
+  employeeId: string
+  targets: DropTarget[]
+}
+/**
+ * Where one person's shift can go when the manager drags it onto another cell.
+ *
+ * This interface was referenced by `GymSchedulerApi`'s JSON-Schema
+ * via the `definition` "DropTarget".
+ */
+export interface DropTarget {
+  changes?: Assignment[]
+  date: string
+  employeeId: string
+  kind: 'give' | 'swap' | 'swap_days' | 'none'
+  missingHoursAfter?: number
+  newViolations?: Violation[]
+  reason?: string | null
+  score?: number
+  status: 'ok' | 'cost' | 'invalid'
+}
+/**
  * A trainer (FR-1). Only scheduling data: limitations live in rules, never reasons.
  *
  * This interface was referenced by `GymSchedulerApi`'s JSON-Schema

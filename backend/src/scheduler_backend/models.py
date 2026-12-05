@@ -10,7 +10,7 @@ import datetime as dt
 from typing import Any, Literal
 
 from pydantic import Field, field_validator, model_validator
-from scheduler_solver.cover import Candidate
+from scheduler_solver.cover import Candidate, DropTarget
 from scheduler_solver.schema import (
     Assignment,
     DateOverride,
@@ -182,6 +182,23 @@ class CoverCheck(CoverRequest):
     """POST /plans/{month}/cover: "who can cover?" on unsaved edits (FR-21, FR-23)."""
 
     assignments: list[Assignment]
+
+
+class DropCheck(Model):
+    """POST /plans/{month}/drops: where a shift can be dragged to, on unsaved edits."""
+
+    date: dt.date
+    employee_id: str
+    """Whose shift on ``date`` is being dragged."""
+    dates: list[dt.date]
+    """The days on screen (one week) to check."""
+    assignments: list[Assignment]
+
+
+class DropResponse(Model):
+    date: dt.date
+    employee_id: str
+    targets: list[DropTarget]
 
 
 class CoverResponse(Model):

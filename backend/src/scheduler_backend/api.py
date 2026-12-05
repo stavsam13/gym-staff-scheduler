@@ -28,6 +28,7 @@ from scheduler_backend.excel_import import name_key
 from scheduler_backend.models import (
     CoverCheck,
     CoverRequest,
+    DropCheck,
     Employee,
     EmployeeQuickAdd,
     GenerateRequest,
@@ -564,6 +565,11 @@ def validate_plan(month: str, version: str) -> Response[str]:
 def cover_unsaved(month: str) -> Response[str]:
     req = parse(CoverCheck)
     return ok(planning.cover_unsaved(repo(), month_arg(month), req.assignments, req))
+
+
+@app.post("/plans/<month>/drops")
+def drops_unsaved(month: str) -> Response[str]:
+    return ok(planning.drops_unsaved(repo(), month_arg(month), parse(DropCheck)))
 
 
 @app.post("/plans/<month>/v/<version>/cover")

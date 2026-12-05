@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react'
+import { useEffect, useRef, type ReactNode } from 'react'
 import { errorMessage } from '../../api/queries'
 import { ApiError } from '../../api/client'
 import { shortDate, WEEKDAYS } from '../../lib/format'
@@ -21,6 +21,7 @@ function CellEditor({
   editor,
   onClose,
   onCover,
+  onMove,
   onRequest,
 }: {
   employeeId: string
@@ -29,6 +30,7 @@ function CellEditor({
   editor: PlanEditor
   onClose: () => void
   onCover?: () => void
+  onMove?: () => void
   onRequest?: () => void
 }) {
   const employee = data.employees.find((e) => e.id === employeeId)!
@@ -100,6 +102,7 @@ function CellEditor({
         />
       )}
       <span className={s.saveActions}>
+        {shift && onMove && <Button onClick={onMove}>Swap or cover</Button>}
         {shift && onCover && (
           <Button variant="secondary" onClick={onCover}>
             Who can cover?
@@ -129,7 +132,9 @@ export function EditBar({
   onCloseCell,
   onSave,
   onCover,
+  onMove,
   onRequest,
+  moving,
 }: {
   cell: { employeeId: string; date: string } | null
   data: RosterData
@@ -140,14 +145,31 @@ export function EditBar({
   onCover?: (cell: { employeeId: string; date: string }) => void
   /** Add a change request for the cell's person and day (FR-22b). */
   onRequest?: (cell: { employeeId: string; date: string }) => void
+  /** Pick the cell's shift up, to drop it on another cell by tapping. */
+  onMove?: (cell: { employeeId: string; date: string }) => void
+  /** A shift being moved: what to say, and how to stop. */
+  moving?: { title: string; hint: ReactNode; onCancel?: () => void } | null
 }) {
-  if (!cell && !editor.dirty && !editor.error) return null
+  if (!cell && !moving && !editor.dirty && !editor.error) return null
   const problems = (editor.violations ?? []).filter((v) => v.severity === 'hard').length
   const n = editor.changed.size
   const conflict = editor.error instanceof ApiError && editor.error.status === 409
   return (
     <div className={s.editBar} role="region" aria-label="Edit the plan" data-no-swipe>
-      {cell && (
+      {moving && (
+        <div className={s.dropBar}>
+          <div>
+            <strong>{moving.title}</strong>
+            <p>{moving.hint}</p>
+          </div>
+          {moving.onCancel && (
+            <Button variant="secondary" onClick={moving.onCancel}>
+              Cancel
+            </Button>
+          )}
+        </div>
+      )}
+      {cell && !moving && (
         <CellEditor
           key={`${cell.employeeId} ${cell.date}`}
           {...cell}
@@ -155,6 +177,7 @@ export function EditBar({
           editor={editor}
           onClose={onCloseCell}
           onCover={onCover && (() => onCover(cell))}
+          onMove={onMove && (() => onMove(cell))}
           onRequest={onRequest && (() => onRequest(cell))}
         />
       )}
@@ -181,6 +204,11 @@ export function EditBar({
             <Button onClick={onSave} disabled={editor.saving}>
               {editor.saving ? 'Saving…' : `Save as version ${data.plan.version + 1}`}
             </Button>
+            {editor.canUndo && (
+              <Button variant="secondary" onClick={editor.undo} disabled={editor.saving}>
+                Undo
+              </Button>
+            )}
             <Button variant="ghost" onClick={editor.discard} disabled={editor.saving}>
               Discard
             </Button>

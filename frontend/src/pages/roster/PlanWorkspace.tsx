@@ -11,13 +11,7 @@ import { ChangesPanel } from './ChangesPanel'
 import { CoverPanel, type CoverQuestion } from './CoverPanel'
 import { useDiff, type Compare } from './useDiff'
 import { DayCoverage } from './DayCoverage'
-import {
-  cellKey,
-  dropMessage,
-  dropProblems,
-  useDropTargets,
-  type DragSource,
-} from './drag'
+import { cellKey, dropMessage, dropProblems, useDropTargets, type DragSource } from './drag'
 import { EditBar } from './EditBar'
 import type { RosterData } from './plan'
 import { PlanWarnings } from './PlanWarnings'

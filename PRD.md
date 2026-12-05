@@ -179,6 +179,8 @@ Each rule has a type, parameters, an optional date range, and a **Hard / Prefere
   - ↔ swap suggestions (exchange shifts with someone on the same day)
 
   Candidates that would break a hard rule are hidden by default, with a "show all" toggle. Picking one changes only those assignments. Target: under 500 ms.
+
+  **Drag to swap or cover.** Most cover is a swap, so the panel starts on "wants to swap". The manager can also drag a shift onto another cell of the week. While it is held, every cell is checked (`POST /plans/{month}/drops`, the same rule checker): green means it works, light green means it works with a catch, grey means not possible, and the reason is given. Dropping on someone who is off that day gives them the shift. Dropping on someone's shift the same day swaps the two shifts. Dropping on their shift on another day swaps days: they work the dragged day, and the dragged person works theirs. A cross-day swap needs each of them free on the other's day. On a phone, "Swap or cover" picks the shift up and a tap on a green cell drops it. Every drop is an unsaved edit with Undo. Swaps stay within one Mon–Sat week. Target: under 1 s for a week.
 - FR-22: **Re-plan from date X.** Everything before X and every published day stays frozen, as do pinned assignments. Everything from X onwards is re-solved with a **stability penalty** (prefer the previous assignments). The result shows a **diff**: which assignments changed, per person.
 - FR-22a: **Week by week, or the whole month.** Managers often plan one week at a time, using the week before as the reference. The manager can plan:
   - **one week** (the rest of the month stays as it is), or

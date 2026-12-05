@@ -1,0 +1,261 @@
+.list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-5);
+}
+
+.group h2 {
+  margin-bottom: var(--space-2);
+  font-size: var(--text-lg);
+}
+
+.groupHint {
+  margin-bottom: var(--space-3);
+  color: var(--color-text-dim-2);
+  font-size: 14px;
+}
+
+.rows {
+  margin: 0;
+  padding: 0;
+  border: 1px solid var(--color-line);
+  border-radius: var(--radius);
+  list-style: none;
+}
+
+.row {
+  display: grid;
+  grid-template-columns: minmax(90px, 1fr) minmax(110px, 1fr) minmax(120px, 2fr) auto;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-3) var(--space-4);
+  border-bottom: 1px solid var(--color-line);
+  background: var(--color-surface);
+}
+
+.row:last-child {
+  border-bottom: 0;
+}
+
+.name {
+  color: var(--color-text);
+  font-weight: 700;
+}
+
+.dim {
+  color: var(--color-text-dim);
+}
+
+.warn {
+  color: var(--color-accent);
+  font-size: 13px;
+}
+
+.rowActions {
+  display: flex;
+  gap: var(--space-1);
+  justify-content: flex-end;
+}
+
+.editor {
+  padding: var(--space-4);
+  border-bottom: 1px solid var(--color-line);
+  background: var(--color-surface-2);
+}
+
+.editor:last-child {
+  border-bottom: 0;
+}
+
+.form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  margin-bottom: var(--space-5);
+}
+
+/* --------------------------------------------------------------- staffing */
+.layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 320px;
+  align-items: start;
+  gap: var(--space-5);
+}
+
+.hours {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.hour {
+  display: grid;
+  grid-template-columns: 110px minmax(60px, 1fr) auto 120px;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-2) 0;
+  border-bottom: 1px solid var(--color-line);
+}
+
+.hourLabel {
+  color: var(--color-text);
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+}
+
+.bar {
+  height: 14px;
+  border-radius: 3px;
+  background: var(--color-line-strong);
+}
+
+.bar[data-priority='peak'] {
+  background: var(--color-accent);
+}
+
+.bar[data-priority='low'] {
+  background: var(--color-surface-3);
+  outline: 1px dashed var(--color-line-strong);
+}
+
+.prioritySelect {
+  min-height: 36px;
+  padding: 0 var(--space-2);
+  border: 1px solid var(--color-line-strong);
+  border-radius: var(--radius);
+  background: var(--color-surface-2);
+}
+
+.dayTotal {
+  margin-top: var(--space-3);
+  color: var(--color-text-dim);
+}
+
+.big {
+  color: var(--color-text);
+  font-family: var(--font-display);
+  font-size: 40px;
+  font-weight: 700;
+  line-height: 1;
+}
+
+.meter {
+  height: 10px;
+  overflow: hidden;
+  border-radius: 5px;
+  background: var(--color-surface-3);
+}
+
+.meter span {
+  display: block;
+  height: 100%;
+  background: var(--color-success);
+}
+
+.meter[data-tone='tight'] span {
+  background: var(--color-accent);
+}
+
+.meter[data-tone='short'] span {
+  background: var(--color-danger);
+}
+
+.sticky {
+  position: sticky;
+  top: var(--space-5);
+}
+
+.legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-4);
+  margin-bottom: var(--space-3);
+  color: var(--color-text-dim);
+  font-size: 13px;
+}
+
+.legend span::before {
+  display: inline-block;
+  width: 12px;
+  height: 12px;
+  margin-right: var(--space-1);
+  border-radius: 2px;
+  vertical-align: -1px;
+  background: var(--color-line-strong);
+  content: '';
+}
+
+.legend .peak::before {
+  background: var(--color-accent);
+}
+
+.legend .low::before {
+  background: var(--color-surface-3);
+  outline: 1px dashed var(--color-line-strong);
+}
+
+@media (width < 1000px) {
+  .layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .sticky {
+    position: static;
+  }
+}
+
+@media (width < 800px) {
+  .row {
+    grid-template-columns: 1fr auto;
+  }
+
+  .row > :nth-child(2),
+  .row > :nth-child(3) {
+    grid-column: 1;
+  }
+
+  .row .rowActions {
+    grid-row: 1 / span 3;
+    grid-column: 2;
+    flex-direction: column;
+  }
+
+  .hour {
+    grid-template-columns: 92px 1fr auto;
+  }
+
+  .hour .bar {
+    display: none;
+  }
+
+  .hour select {
+    grid-column: 2 / span 2;
+  }
+}
+
+.newEditor {
+  margin-bottom: var(--space-5);
+}
+
+.spaced {
+  margin-top: var(--space-4);
+}
+
+.spacedMore {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  margin-top: var(--space-5);
+}
+
+.subhead {
+  margin: var(--space-5) 0 var(--space-3);
+}

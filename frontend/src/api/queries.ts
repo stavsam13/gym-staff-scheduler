@@ -1,4 +1,5 @@
-import { useQuery } from '@tanstack/react-query'
+import { useMutation, useQuery, useQueryClient, type QueryKey } from '@tanstack/react-query'
+import { ApiError } from './client'
 import { api } from './endpoints'
 
 /** Query keys in one place, so mutations can invalidate exactly what they change. */
@@ -6,6 +7,7 @@ export const keys = {
   settings: ['settings'] as const,
   shiftTypes: ['shift-types'] as const,
   staffingCurve: ['staffing-curve'] as const,
+  overrides: ['overrides'] as const,
   employees: ['employees'] as const,
   rules: ['rules'] as const,
   leave: ['leave'] as const,
@@ -17,5 +19,40 @@ export const useShiftTypes = () =>
   useQuery({ queryKey: keys.shiftTypes, queryFn: api.shiftTypes.list })
 export const useStaffingCurve = () =>
   useQuery({ queryKey: keys.staffingCurve, queryFn: api.staffingCurve.get })
+export const useOverrides = () =>
+  useQuery({ queryKey: keys.overrides, queryFn: api.overrides.list })
 export const useEmployees = () =>
   useQuery({ queryKey: keys.employees, queryFn: api.employees.list })
+
+/** A mutation that refreshes the given queries when it succeeds. */
+export function useSave<TArgs, TResult>(
+  fn: (args: TArgs) => Promise<TResult>,
+  invalidate: QueryKey[],
+) {
+  const client = useQueryClient()
+  return useMutation({
+    mutationFn: fn,
+    onSuccess: () =>
+      Promise.all(invalidate.map((queryKey) => client.invalidateQueries({ queryKey }))),
+  })
+}
+
+/** Field errors from a 422 response, keyed by the field's camelCase name path. */
+export function fieldErrors(error: unknown): Record<string, string> {
+  if (!(error instanceof ApiError)) return {}
+  const out: Record<string, string> = {}
+  for (const detail of error.details) {
+    const key = detail.loc.join('.') || '_'
+    out[key] ??= detail.message.replace(/^Value error, /, '')
+  }
+  return out
+}
+
+/** A one-line message for any failed request. */
+export function errorMessage(error: unknown): string {
+  if (error instanceof ApiError) {
+    const details = Object.values(fieldErrors(error))
+    return details.length ? `${error.message}: ${details.join('; ')}` : error.message
+  }
+  return 'Something went wrong. Please try again.'
+}

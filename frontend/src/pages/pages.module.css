@@ -47,3 +47,11 @@
 .signIn {
   width: min(420px, 100%);
 }
+
+.detailsBody {
+  margin-top: var(--space-4);
+}
+
+details > summary {
+  cursor: pointer;
+}

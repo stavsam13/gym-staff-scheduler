@@ -72,24 +72,6 @@ export const LeavePage = () => (
   />
 )
 
-export const ShiftsPage = () => (
-  <Placeholder
-    title="Shifts & staffing"
-    description="Shift types and how many people each hour needs."
-    job="3c"
-    items={['Shift types (07–15, 15–23, …)', 'Minimum staff per hour and weekday', 'Holidays and special days']}
-  />
-)
-
-export const SettingsPage = () => (
-  <Placeholder
-    title="Settings"
-    description="Rules that apply to everyone."
-    job="3c"
-    items={['11-hour rest, 6th days, peak floor', 'How leave days are counted', 'Solver time limit']}
-  />
-)
-
 export const SetupPage = () => (
   <Placeholder
     title="Setup"

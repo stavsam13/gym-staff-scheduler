@@ -2,13 +2,13 @@ import type { RouteObject } from 'react-router'
 import { AppShell } from './layout/AppShell'
 import { NotFound, RouteError } from './pages/Errors'
 import { Overview } from './pages/Overview'
+import { SettingsPage } from './pages/SettingsPage'
+import { ShiftsPage } from './pages/shifts/ShiftsPage'
 import {
   EmployeesPage,
   LeavePage,
   MonthPage,
-  SettingsPage,
   SetupPage,
-  ShiftsPage,
   WeekPage,
 } from './pages/Placeholders'
 

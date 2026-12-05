@@ -25,7 +25,12 @@ function useDebounced<T>(value: T, ms: number): T {
  */
 export function usePlanEditor(month: string, plan: PlanVersion | null | undefined) {
   const client = useQueryClient()
-  const [draft, setDraft] = useState<{ version: number; assignments: Assignment[] } | null>(null)
+  // ``past``: the lists before each edit, newest last, for "Undo"
+  const [draft, setDraft] = useState<{
+    version: number
+    assignments: Assignment[]
+    past: Assignment[][]
+  } | null>(null)
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState<unknown>(null)
   const edits = plan && draft?.version === plan.version ? draft.assignments : null
@@ -58,7 +63,19 @@ export function usePlanEditor(month: string, plan: PlanVersion | null | undefine
   const update = (fn: (list: Assignment[]) => Assignment[]) => {
     if (!plan) return
     setError(null)
-    setDraft({ version: plan.version, assignments: fn(assignments) })
+    const past = edits && draft ? draft.past : []
+    setDraft({ version: plan.version, assignments: fn(assignments), past: [...past, assignments] })
+  }
+
+  /** Take back the last edit. */
+  const undo = () => {
+    if (!plan || !edits || !draft?.past.length) return
+    setError(null)
+    setDraft({
+      version: plan.version,
+      assignments: draft.past[draft.past.length - 1],
+      past: draft.past.slice(0, -1),
+    })
   }
 
   /** Give a person a shift that day, or ``null`` for a day off. */
@@ -84,6 +101,23 @@ export function usePlanEditor(month: string, plan: PlanVersion | null | undefine
       const involved = new Set([...remove, ...changes.map((c) => c.employeeId)])
       return [
         ...list.filter((a) => !(a.date === date && involved.has(a.employeeId))),
+        ...changes.map((c) => ({ ...c, locked: false })),
+      ]
+    })
+
+  /** Drop ``employeeId``'s shift on ``date`` on another cell: ``changes`` are both people's
+   * new shifts on the days involved, and replace whatever they had those days. */
+  const applyDrop = (
+    employeeId: string,
+    date: string,
+    target: { employeeId: string; date: string },
+    changes: Assignment[],
+  ) =>
+    update((list) => {
+      const people = [employeeId, target.employeeId]
+      const days = [date, target.date]
+      return [
+        ...list.filter((a) => !(people.includes(a.employeeId) && days.includes(a.date))),
         ...changes.map((c) => ({ ...c, locked: false })),
       ]
     })
@@ -153,6 +187,9 @@ export function usePlanEditor(month: string, plan: PlanVersion | null | undefine
     setShift,
     replaceWeek,
     applyCover,
+    applyDrop,
+    canUndo: Boolean(edits && draft?.past.length),
+    undo,
     setLocked,
     discard,
     save,

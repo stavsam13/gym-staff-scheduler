@@ -44,10 +44,11 @@ describe('Who can cover? (FR-21)', () => {
     const panel = screen.getByRole('region', {
       name: new RegExp(`^Who can cover ${sick.name}, Wed 03/02`),
     })
-    expect(within(panel).getByRole('radio', { name: `${sick.name} can’t come` })).toHaveProperty(
-      'ariaChecked',
-      'true',
-    )
+    // most cover is a swap, so the panel starts there
+    expect(
+      within(panel).getByRole('radio', { name: `${sick.name} wants to swap` }),
+    ).toHaveProperty('ariaChecked', 'true')
+    await user.click(within(panel).getByRole('radio', { name: `${sick.name} can’t come` }))
     const uses = await within(panel).findAllByRole('button', { name: /^Use / })
     const pick = uses[0].getAttribute('aria-label')!.replace('Use ', '')
     await user.click(uses[0])

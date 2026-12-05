@@ -25,6 +25,24 @@ const cost = (v: Violation) =>
 const key = (v: Violation) => `${v.code} ${v.employeeId} ${v.date} ${v.message}`
 const label = (a: { start: string; end: string }) => `${a.start}-${a.end}`
 
+/** The slot, or the shift of the person's contract length that overlaps it most. */
+export function fitShift(
+  db: MockDb,
+  date: string,
+  slot: { start: string; end: string },
+  hours: number,
+): { start: string; end: string } {
+  const { start, end } = slot
+  if (hoursOf(slot) === hours) return { start, end }
+  const overlap = (s: { start: string; end: string }) =>
+    Math.min(minutesOf(s.end), minutesOf(end)) - Math.max(minutesOf(s.start), minutesOf(start))
+  const options = db.shiftTypes
+    .filter((st) => st.weekdays.includes(weekdayOf(date)) && hoursOf(st) === hours)
+    .sort((a, b) => overlap(b) - overlap(a))
+  const best = options[0]
+  return best ? { start: best.start, end: best.end } : { start, end }
+}
+
 export interface CoverQuestion {
   date: string
   start: string
@@ -59,16 +77,7 @@ export function fakeCover(
     start: s.start,
     end: s.end,
   })
-  // the slot, or the shift of the person's contract length that overlaps it most
-  const fit = (hours: number) => {
-    if (hoursOf({ start, end }) === hours) return { start, end }
-    const overlap = (s: { start: string; end: string }) =>
-      Math.min(minutesOf(s.end), minutesOf(end)) - Math.max(minutesOf(s.start), minutesOf(start))
-    const options = db.shiftTypes
-      .filter((st) => st.weekdays.includes(weekdayOf(date)) && hoursOf(st) === hours)
-      .sort((a, b) => overlap(b) - overlap(a))
-    return options[0] ?? { start, end }
-  }
+  const fit = (hours: number) => fitShift(db, date, { start, end }, hours)
 
   const out: Candidate[] = []
   for (const e of db.employees.filter((x) => x.active !== false)) {

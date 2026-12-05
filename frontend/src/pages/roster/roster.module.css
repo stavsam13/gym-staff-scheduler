@@ -1142,3 +1142,81 @@
     flex: 1 1 100%;
   }
 }
+
+/* ------------------------------------------- moving a shift (drag or pick) */
+.grid td.dragSource {
+  box-shadow: inset 0 0 0 2px var(--color-accent);
+  opacity: 0.6;
+}
+
+.grid td.dropOk {
+  background-color: color-mix(in srgb, var(--color-success) 55%, transparent);
+  box-shadow: inset 0 0 0 1px var(--color-success);
+  color: #fff;
+}
+
+.grid td.dropCost {
+  background-color: color-mix(in srgb, var(--color-success) 20%, transparent);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--color-success) 70%, transparent);
+}
+
+.grid td.dropNo {
+  opacity: 0.3;
+}
+
+.grid td.dropWait {
+  animation: dropPulse 1s ease-in-out infinite alternate;
+}
+
+@keyframes dropPulse {
+  to {
+    opacity: 0.55;
+  }
+}
+
+.cellButton[draggable='true'] {
+  cursor: grab;
+}
+
+.dropBar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2) var(--space-4);
+}
+
+.dropBar p {
+  margin: var(--space-1) 0 0;
+  color: var(--color-text-dim);
+}
+
+.dropKey {
+  display: inline-block;
+  width: 12px;
+  height: 12px;
+  margin: 0 4px 0 var(--space-2);
+  border-radius: 3px;
+  vertical-align: -1px;
+}
+
+.dropKey:first-child {
+  margin-left: 0;
+}
+
+.dropKey.dropOk {
+  background-color: color-mix(in srgb, var(--color-success) 55%, transparent);
+}
+
+.dropKey.dropCost {
+  background-color: color-mix(in srgb, var(--color-success) 20%, transparent);
+  box-shadow: inset 0 0 0 1px var(--color-success);
+}
+
+.dropKey.dropNo {
+  background-color: var(--color-line-strong);
+}
+
+.dropProblem {
+  color: #ff6b6b;
+}

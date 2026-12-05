@@ -5,6 +5,8 @@
 import { request } from './client'
 import type {
   CoverCheck,
+  DropCheck,
+  DropResponse,
   CoverRequest,
   CoverResponse,
   Employee,
@@ -111,6 +113,9 @@ export const api = {
     /** "Who can cover?" on unsaved edits (FR-21). */
     coverUnsaved: (month: string, body: CoverCheck) =>
       request<CoverResponse>('POST', `/plans/${month}/cover`, { body }),
+    /** Where a dragged shift can go: every cell of the week, checked (FR-21). */
+    drops: (month: string, body: DropCheck) =>
+      request<DropResponse>('POST', `/plans/${month}/drops`, { body }),
     cover: (month: string, version: number, body: CoverRequest) =>
       request<CoverResponse>('POST', `/plans/${month}/v/${version}/cover`, { body }),
     diff: (month: string, version: number, from: number) =>

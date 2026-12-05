@@ -1,5 +1,5 @@
 import { Link } from 'react-router'
-import type { Employee, Violation } from '../../api/types.gen'
+import type { DropTarget, Employee, Violation } from '../../api/types.gen'
 import { shortDate, WEEKDAYS } from '../../lib/format'
 import { leaveNoun, weekdayOf } from '../../lib/leave'
 import {
@@ -15,6 +15,7 @@ import {
   type Cell,
 } from '../../lib/roster'
 import { plannedWeeks } from '../../lib/lastWeek'
+import { dropHint, type DragSource } from './drag'
 import { latestPublications, rosterRows, weekStatus, type RosterData } from './plan'
 import s from './roster.module.css'
 
@@ -69,6 +70,7 @@ export function RosterGrid({
   activeCell,
   onCellClick,
   changed,
+  drop,
 }: {
   caption: string
   dates: string[]
@@ -82,7 +84,18 @@ export function RosterGrid({
   onCellClick?: (employeeId: string, date: string) => void
   /** "employeeId date" keys to highlight: unsaved edits, or what a new version changed. */
   changed?: Set<string>
+  /** Drag a shift onto another cell (or tap one while picking): see ``drag.ts``. */
+  drop?: {
+    source: DragSource | null
+    /** ``null`` while the cells are being checked. */
+    targets: Map<string, DropTarget> | null
+    onStart: (employeeId: string, date: string) => void
+    onDrop: (employeeId: string, date: string) => void
+    onEnd: () => void
+  }
 }) {
+  const names = new Map(data.employees.map((e) => [e.id, e.name]))
+  const moving = drop?.source ?? null
   const { plan, leave, rules } = data
   const rows = rosterRows(data.employees, plan, dates)
   const holidays = new Map(data.holidays.map((h) => [h.date, h]))
@@ -190,14 +203,31 @@ export function RosterGrid({
                       notes.push(warning('Works on an away day', e, date))
                   }
                   const locked = cell.kind === 'shift' && cell.assignment.locked
+                  const k = `${e.id} ${date}`
+                  const isSource = moving?.employeeId === e.id && moving.date === date
+                  const target = moving && !isSource ? drop?.targets?.get(k) : undefined
+                  const checking = moving !== null && !isSource && drop?.targets === null
+                  const dropState = !moving
+                    ? null
+                    : isSource
+                      ? s.dragSource
+                      : checking
+                        ? s.dropWait
+                        : target?.status === 'ok'
+                          ? s.dropOk
+                          : target?.status === 'cost'
+                            ? s.dropCost
+                            : s.dropNo
                   const label = [
                     `${e.name}, ${WEEKDAYS[weekdayOf(date)]} ${shortDate(date)}: ${title}`,
                     locked && 'locked',
                     ...notes.map((n) => n.message),
+                    moving && !isSource && !checking && dropHint(target, names),
                   ]
                     .filter(Boolean)
                     .join('. ')
-                  const k = `${e.id} ${date}`
+                  // the dragged cell stays draggable while it is held, so the drag isn't cut short
+                  const draggable = Boolean(drop) && cell.kind === 'shift' && (!moving || isSource)
                   const content = (
                     <>
                       <span className={s.cellText}>{text}</span>
@@ -216,11 +246,25 @@ export function RosterGrid({
                     dayClass(date),
                     changed?.has(k) && s.changed,
                     activeCell === k && s.active,
+                    dropState,
                   ]
                     .filter(Boolean)
                     .join(' ')
                   return (
-                    <td key={date} className={classes} title={label}>
+                    <td
+                      key={date}
+                      className={classes}
+                      title={label}
+                      onDragOver={(ev) => {
+                        // a drop is allowed on anything not known to be impossible
+                        if (moving && !isSource && (checking || target?.status !== 'invalid'))
+                          ev.preventDefault()
+                      }}
+                      onDrop={(ev) => {
+                        ev.preventDefault()
+                        if (moving && !isSource) drop?.onDrop(e.id, date)
+                      }}
+                    >
                       {onCellClick ? (
                         <button
                           type="button"
@@ -228,6 +272,17 @@ export function RosterGrid({
                           aria-label={label}
                           aria-pressed={activeCell === k}
                           onClick={() => onCellClick(e.id, date)}
+                          draggable={draggable || undefined}
+                          onDragStart={
+                            draggable && !moving
+                              ? (ev) => {
+                                  ev.dataTransfer.effectAllowed = 'move'
+                                  ev.dataTransfer.setData('text/plain', k)
+                                  drop?.onStart(e.id, date)
+                                }
+                              : undefined
+                          }
+                          onDragEnd={draggable ? () => drop?.onEnd() : undefined}
                         >
                           {content}
                         </button>

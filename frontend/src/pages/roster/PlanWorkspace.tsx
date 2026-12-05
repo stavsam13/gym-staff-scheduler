@@ -1,7 +1,9 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import type { Assignment } from '../../api/types.gen'
 import { differenceKeys, differencesFromLastWeek } from '../../lib/lastWeek'
-import { addDays } from '../../lib/roster'
+import { shortDate, WEEKDAYS } from '../../lib/format'
+import { weekdayOf } from '../../lib/leave'
+import { addDays, shiftLabel } from '../../lib/roster'
 import { Button, Notice } from '../../ui'
 import { LastWeekPanel } from './LastWeekPanel'
 import { bestSlot } from '../../lib/cover'
@@ -9,6 +11,13 @@ import { ChangesPanel } from './ChangesPanel'
 import { CoverPanel, type CoverQuestion } from './CoverPanel'
 import { useDiff, type Compare } from './useDiff'
 import { DayCoverage } from './DayCoverage'
+import {
+  cellKey,
+  dropMessage,
+  dropProblems,
+  useDropTargets,
+  type DragSource,
+} from './drag'
 import { EditBar } from './EditBar'
 import type { RosterData } from './plan'
 import { PlanWarnings } from './PlanWarnings'
@@ -56,6 +65,11 @@ export function PlanWorkspace({
   const [cell, setCell] = useState<{ employeeId: string; date: string } | null>(null)
   const [cover, setCover] = useState<CoverQuestion | null>(null)
   const [used, setUsed] = useState<string | null>(null)
+  const [moving, setMoving] = useState<DragSource | null>(null)
+  // why the last drop didn't happen
+  const [dropNote, setDropNote] = useState<string | null>(null)
+  const drops = useDropTargets(month, moving, dates, editor.assignments)
+  const names = new Map(data.employees.map((e) => [e.id, e.name]))
   const coverOpen = cover && dates.includes(cover.date) ? cover : null
   const { plan } = data
   const diff = useDiff(month, compare)
@@ -81,6 +95,90 @@ export function PlanWorkspace({
   const canCompareLastWeek =
     Boolean(lastWeek && !lastWeek.open && lastWeek.shifts?.length) &&
     editor.assignments.some((a) => dates.includes(a.date))
+  const startMoving = (employeeId: string, date: string, mode: DragSource['mode']) => {
+    setCell(null)
+    setUsed(null)
+    setDropNote(null)
+    setMoving({ employeeId, date, mode })
+  }
+  const stopMoving = () => {
+    setMoving(null)
+    setDropNote(null)
+  }
+  const dropOn = async (employeeId: string, date: string) => {
+    const from = moving
+    if (!from) return
+    let targets = drops.targets
+    if (!targets) {
+      try {
+        targets = await drops.fetch(from)
+      } catch {
+        setDropNote('Couldn’t check that cell. Try again.')
+        setMoving({ ...from, mode: 'pick' })
+        return
+      }
+    }
+    const t = targets.get(cellKey(employeeId, date))
+    if (!t || t.status === 'invalid') {
+      const why = t ? dropProblems(t).join('; ') : 'swaps stay within one week'
+      setDropNote(`Not possible: ${why}.`)
+      // keep the shift picked up, so the note shows and another cell can be tapped
+      setMoving({ ...from, mode: 'pick' })
+      return
+    }
+    editor.applyDrop(from.employeeId, from.date, t, t.changes ?? [])
+    setMoving(null)
+    setDropNote(null)
+    setUsed(dropMessage(from, t, names))
+  }
+  // Escape stops picking a cell
+  useEffect(() => {
+    if (moving?.mode !== 'pick') return
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        setMoving(null)
+        setDropNote(null)
+      }
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [moving])
+  const movingShift =
+    moving &&
+    editor.assignments.find((a) => a.employeeId === moving.employeeId && a.date === moving.date)
+  const movingBar = moving &&
+    movingShift && {
+      title: `Moving ${names.get(moving.employeeId)}’s shift, ${WEEKDAYS[weekdayOf(moving.date)]} ${shortDate(moving.date)} ${shiftLabel(movingShift.start, movingShift.end)}`,
+      hint: (
+        <>
+          {drops.error ? (
+            'Couldn’t check who can take it.'
+          ) : !drops.targets ? (
+            'Checking who can take it…'
+          ) : (
+            <>
+              <span className={`${s.dropKey} ${s.dropOk}`} />
+              works
+              <span className={`${s.dropKey} ${s.dropCost}`} />
+              works, with a catch
+              <span className={`${s.dropKey} ${s.dropNo}`} />
+              not possible
+              {' · '}
+              {moving.mode === 'pick'
+                ? 'Tap a green cell: a free day takes the shift, a shift swaps.'
+                : 'Drop it on a green cell: a free day takes the shift, a shift swaps.'}
+            </>
+          )}
+          {dropNote && (
+            <>
+              <br />
+              <span className={s.dropProblem}>{dropNote}</span>
+            </>
+          )}
+        </>
+      ),
+      onCancel: moving.mode === 'pick' ? stopMoving : undefined,
+    }
   const open = (employeeId: string, date: string) => {
     setCell({ employeeId, date })
     document.querySelector(`.${s.editBar}`)?.scrollIntoView?.({ block: 'nearest' })
@@ -94,6 +192,8 @@ export function PlanWorkspace({
         editor={editor}
         onCloseCell={() => setCell(null)}
         onCover={(c) => (setCell(null), setUsed(null), setCover(c))}
+        onMove={(c) => startMoving(c.employeeId, c.date, 'pick')}
+        moving={movingBar || null}
         onRequest={onRequest && ((c) => (setCell(null), onRequest(c)))}
         onSave={async () => {
           const saved = await editor.save()
@@ -110,7 +210,12 @@ export function PlanWorkspace({
       />
       {used && editor.dirty && !coverOpen && (
         <Notice tone="success" title={used}>
-          It’s in the plan as an unsaved change: save it to keep it.
+          It’s in the plan as an unsaved change: save it to keep it.{' '}
+          {editor.canUndo && (
+            <Button variant="ghost" onClick={() => (editor.undo(), setUsed(null))}>
+              Undo
+            </Button>
+          )}
         </Notice>
       )}
       {coverOpen && (
@@ -167,11 +272,23 @@ export function PlanWorkspace({
         onSelectDay={onSelectDay}
         activeCell={cell && `${cell.employeeId} ${cell.date}`}
         onCellClick={(employeeId, date) =>
-          cell?.employeeId === employeeId && cell.date === date
-            ? setCell(null)
-            : open(employeeId, date)
+          moving
+            ? moving.employeeId === employeeId && moving.date === date
+              ? stopMoving()
+              : void dropOn(employeeId, date)
+            : cell?.employeeId === employeeId && cell.date === date
+              ? setCell(null)
+              : open(employeeId, date)
         }
         changed={highlighted}
+        drop={{
+          source: moving,
+          targets: drops.targets,
+          onStart: (employeeId, date) => startMoving(employeeId, date, 'drag'),
+          onDrop: (employeeId, date) => void dropOn(employeeId, date),
+          // a drag that ends without a drop stops; a missed drop keeps its message
+          onEnd: () => setMoving((m) => (m?.mode === 'drag' ? null : m)),
+        }}
       />
       <RosterLegend />
       {selectedDay && (

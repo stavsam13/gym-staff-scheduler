@@ -6,6 +6,7 @@
 import { delay, http, HttpResponse, type HttpHandler } from 'msw'
 import type {
   CoverCheck,
+  DropCheck,
   Assignment,
   Employee,
   EmployeeQuickAdd,
@@ -31,6 +32,7 @@ import { mondaysOf, planningDates, weekDates } from '../lib/roster'
 import { newId, type MockDb } from './db'
 import { fakeCheck } from './fakeCheck'
 import { fakeCover } from './fakeCover'
+import { fakeDrops } from './fakeDrops'
 import { fakePublication, fakeSolve, planVersion, publicationCsv } from './fakePlan'
 
 const json = (body: unknown, status = 200) => HttpResponse.json(body as object, { status })
@@ -576,6 +578,20 @@ export function handlers(db: MockDb): HttpHandler[] {
           markUnavailable: body.markUnavailable,
           showAll: body.showAll,
         }),
+      )
+    }),
+    http.post(url('/plans/:month/drops'), async ({ params, request }) => {
+      const month = params.month as string
+      const body = (await request.json()) as DropCheck
+      const days = planningDates(month)
+      const outside = [body.date, ...body.dates].find((d) => !days.includes(d))
+      if (outside) return invalid(`${outside} is not in planning month ${month}`)
+      const elsewhere = outsideMonth(month, body.assignments)
+      if (elsewhere) return invalid(`dates outside the planning month: ${elsewhere}`)
+      if (!body.assignments.some((a) => a.employeeId === body.employeeId && a.date === body.date))
+        return invalid(`${body.employeeId} does not work on ${body.date}`)
+      return json(
+        fakeDrops(db, month, body.assignments, body.date, body.employeeId, body.dates),
       )
     }),
     http.get(url('/plans/:month/v/:version/diff'), ({ params, request }) => {

@@ -19,11 +19,13 @@ import {
   coverage,
   hoursOf,
   isAway,
+  mondayOf,
   mondaysOf,
   planningDates,
   slotsFor,
   weekDates,
 } from '../lib/roster'
+import { plannedWeeks } from '../lib/lastWeek'
 import { minutesOf } from '../lib/staffing'
 import type { MockDb } from './db'
 
@@ -133,20 +135,26 @@ export function fakeCheck(db: MockDb, month: string, assignments: Assignment[]):
     }
   }
 
-  const shortfalls: Shortfall[] = dates.flatMap((date) =>
-    coverage(date, assignments, slotsFor(date, db.staffingCurve, db.overrides))
-      .filter((h) => h.onDuty.length < h.required)
-      .map((h) => ({
-        date,
-        hour: h.hour,
-        required: h.required,
-        assigned: h.onDuty.length,
-        priority: h.priority,
-      })),
-  )
+  // like the backend: weeks with no shift are "not planned yet" and raise nothing
+  const planned = plannedWeeks(assignments)
+  const inPlan = (v: { date?: string | null }) => !v.date || planned.has(mondayOf(v.date))
+  const shortfalls: Shortfall[] = dates
+    .filter((date) => planned.has(mondayOf(date)))
+    .flatMap((date) =>
+      coverage(date, assignments, slotsFor(date, db.staffingCurve, db.overrides))
+        .filter((h) => h.onDuty.length < h.required)
+        .map((h) => ({
+          date,
+          hour: h.hour,
+          required: h.required,
+          assigned: h.onDuty.length,
+          priority: h.priority,
+        })),
+    )
+  const kept = out.filter(inPlan)
   return {
-    hard: out.filter((v) => v.severity === 'hard'),
-    warnings: out.filter((v) => v.severity !== 'hard'),
+    hard: kept.filter((v) => v.severity === 'hard'),
+    warnings: kept.filter((v) => v.severity !== 'hard'),
     shortfalls,
     extraDays: [],
     summary: summaryOf(db, dates, assignments),

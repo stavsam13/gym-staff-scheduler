@@ -257,6 +257,27 @@ def test_stability_keeps_previous_plan() -> None:
     assert result.changed_assignments == 0
 
 
+def test_template_repeats_last_weeks_shifts() -> None:
+    # Either way round covers the day; the template decides who takes the night.
+    template = [a("e0", MON, "15:00", "23:00"), a("e1", MON)]
+    result = run(tiny([MON], template=template))
+    assert shifts_of(result.assignments, "e0") == {MON: N}
+    assert shifts_of(result.assignments, "e1") == {MON: M}
+
+
+def test_template_gives_way_to_the_rules() -> None:
+    # e0 worked nights last week but is unavailable for nights now: the rule wins.
+    template = [a("e0", MON, "15:00", "23:00"), a("e1", MON)]
+    no_nights = rule("FAMILY_ONLY", {"family": "morning"}, hard=True)
+    result = run(tiny([MON], template=template, rules=[no_nights]))
+    assert shifts_of(result.assignments, "e0") == {MON: M}
+
+
+def test_template_dates_must_be_planning_dates() -> None:
+    with pytest.raises(ValueError, match="template"):
+        tiny([MON], template=[a("e0", TUE)])
+
+
 def test_replan_freezes_earlier_days_and_keeps_locks() -> None:
     previous = [
         a("e0", MON),

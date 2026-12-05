@@ -1,15 +1,18 @@
 import { useState } from 'react'
 import { Link, useSearchParams } from 'react-router'
-import { errorMessage } from '../../api/queries'
-import type { Job } from '../../api/types.gen'
+import type { Publication } from '../../api/types.gen'
 import { isoDate, monthName, shortDate, WEEKDAYS } from '../../lib/format'
+import { plannedWeeks } from '../../lib/lastWeek'
 import { addMonths, weekdayOf } from '../../lib/leave'
-import { addDays, currentWeek, mondayOf, planningDates } from '../../lib/roster'
-import { Button, Card, Notice, PageHeader, QueryState, Spinner } from '../../ui'
+import { addDays, currentWeek, mondayOf, mondaysOf, planningDates } from '../../lib/roster'
+import { Button, ButtonLink, Card, Notice, PageHeader, QueryState } from '../../ui'
 import { FormActions, SelectField } from '../../ui/forms'
 import type { Compare } from './useDiff'
 import { latestPublications, versionLine } from './plan'
+import { CopyNotice, JobNotices, type Finished } from './PlanNotices'
+import { PlanPanel } from './PlanPanel'
 import { PlanWorkspace } from './PlanWorkspace'
+import { useCopyWeek } from './useCopyWeek'
 import { useGeneration } from './useGeneration'
 import { usePlanEditor } from './usePlanEditor'
 import { useRoster } from './useRoster'
@@ -23,20 +26,28 @@ export function MonthPage({ today: fixedToday }: { today?: string }) {
   const month = /^\d{4}-\d{2}$/.test(params.get('month') ?? '') ? params.get('month')! : thisMonth
   const dates = planningDates(month)
   const roster = useRoster(month, dates[0], dates.at(-1)!)
-  const plan = roster.data?.plan ?? (roster.data === null ? null : undefined)
+  const data = roster.data
+  const plan = data?.plan
   const editor = usePlanEditor(month, plan)
+  const copying = useCopyWeek(month, editor, data)
   const selected = dates.includes(params.get('day') ?? '') ? params.get('day') : null
   const [compare, setCompare] = useState<(Compare & { month: string }) | null>(null)
   const [replanning, setReplanning] = useState(false)
-  const [finished, setFinished] = useState<(Job & { month: string }) | null>(null)
-  const generation = useGeneration(month, (job, base) => {
-    setFinished({ ...job, month })
-    if (job.status === 'succeeded' && base !== null && job.planVersion)
+  const [hidden, setHidden] = useState<string | null>(null)
+  const [finished, setFinished] = useState<Finished | null>(null)
+  const generation = useGeneration(month, (job, base, request) => {
+    setFinished({ ...job, month, request })
+    if (job.status === 'succeeded' && !request && base !== null && job.planVersion)
       setCompare({ month, from: base, to: job.planVersion })
   })
   const staffed = roster.employees?.some((e) => e.active !== false) ?? false
   const done = finished?.month === month ? finished : null
   const shownCompare = compare?.month === month ? compare : null
+  const published = data ? latestPublications(data.publications) : new Map<string, Publication>()
+  const planned = plannedWeeks(editor.assignments)
+  const openWeeks = mondaysOf(month).filter((w) => !planned.has(w) && !published.has(w))
+  const canPlan = Boolean(data) && staffed && openWeeks.length > 0
+  const panelOpen = canPlan && hidden !== month && !replanning && !generation.busy && !editor.dirty
 
   const go = (patch: Record<string, string | null>) => {
     const next = new URLSearchParams(params)
@@ -47,6 +58,7 @@ export function MonthPage({ today: fixedToday }: { today?: string }) {
     setParams(next, { replace: true })
   }
   const blocked = editor.dirty || generation.busy
+  const plannedWeek = done?.request?.weeks?.length === 1 ? done.request.weeks[0] : null
 
   return (
     <>
@@ -54,20 +66,27 @@ export function MonthPage({ today: fixedToday }: { today?: string }) {
         title="Month"
         description="The whole planning month: every trainer, every day, and whether each day has enough people."
         actions={
-          plan === null && staffed ? (
-            <Button disabled={generation.busy} onClick={() => generation.generate()}>
-              Generate plan
-            </Button>
-          ) : plan ? (
-            <Button
-              variant="secondary"
-              disabled={blocked || replanning}
-              title={editor.dirty ? 'Save or discard your changes first' : undefined}
-              onClick={() => (setFinished(null), setReplanning(true))}
-            >
-              Re-plan…
-            </Button>
-          ) : null
+          <>
+            {canPlan && !panelOpen && (
+              <Button
+                disabled={blocked || replanning}
+                title={editor.dirty ? 'Save or discard your changes first' : undefined}
+                onClick={() => (setHidden(null), setReplanning(false))}
+              >
+                Plan…
+              </Button>
+            )}
+            {roster.hasPlan && (
+              <Button
+                variant="secondary"
+                disabled={blocked || replanning}
+                title={editor.dirty ? 'Save or discard your changes first' : undefined}
+                onClick={() => (setFinished(null), setReplanning(true))}
+              >
+                Re-plan…
+              </Button>
+            )}
+          </>
         }
       />
       <div className={s.bar}>
@@ -101,11 +120,46 @@ export function MonthPage({ today: fixedToday }: { today?: string }) {
         </div>
       </div>
 
+      <JobNotices
+        month={month}
+        generation={generation}
+        done={done}
+        plan={plan}
+        actions={
+          plannedWeek && (
+            <ButtonLink variant="secondary" to={`/week?week=${plannedWeek}&compare=last`}>
+              Open the week of {shortDate(plannedWeek)}
+            </ButtonLink>
+          )
+        }
+      />
+      {copying.copied && <CopyNotice copied={copying.copied} />}
+      {panelOpen && plan && (
+        <PlanPanel
+          key={month}
+          month={month}
+          assignments={editor.assignments}
+          published={published}
+          today={today}
+          baseVersion={roster.hasPlan ? plan.version : null}
+          busy={generation.busy}
+          onPlan={(request) => {
+            setFinished(null)
+            setCompare(null)
+            void generation.generate(request)
+          }}
+          onCopy={(week, reference) => {
+            setFinished(null)
+            copying.copy(week, reference)
+          }}
+          onClose={() => setHidden(month)}
+        />
+      )}
       {replanning && plan && (
         <ReplanForm
           dates={dates}
           today={today}
-          published={latestPublications(roster.data!.publications)}
+          published={published}
           busy={generation.busy}
           onCancel={() => setReplanning(false)}
           onReplan={(fromDate) => {
@@ -115,51 +169,19 @@ export function MonthPage({ today: fixedToday }: { today?: string }) {
           }}
         />
       )}
-      {generation.busy && (
-        <Notice tone="info">
-          <Spinner
-            label={
-              generation.status === 'running'
-                ? `Planning ${monthName(month)}… This usually takes a few seconds.`
-                : 'Waiting for the planner…'
-            }
-          />
-        </Notice>
-      )}
-      {generation.error !== null && (
-        <Notice tone="error" title="Couldn’t start the planner.">
-          {errorMessage(generation.error)}
-        </Notice>
-      )}
-      {done?.status === 'failed' && (
-        <Notice tone="error" title="The planner couldn’t make a plan.">
-          {done.error}
-        </Notice>
-      )}
-      {done?.status === 'succeeded' && !shownCompare && (
-        <Notice tone="success" title={`Version ${done.planVersion} is ready.`}>
-          Check the warnings under the grid, then edit anything you like.
-        </Notice>
-      )}
 
-      {roster.data === undefined && <QueryState isPending={!roster.error} error={roster.error} />}
-      {roster.data === null && !generation.busy && (
+      {data === undefined && <QueryState isPending={!roster.error} error={roster.error} />}
+      {data && !staffed && (
         <Notice title={`There is no plan for ${monthName(month)} yet.`}>
-          {staffed ? (
-            'Generate one: it takes a few seconds, and you can change anything afterwards.'
-          ) : (
-            <>
-              Add your trainers first, on the <Link to="/employees">Employees</Link> page.
-            </>
-          )}
+          Add your trainers first, on the <Link to="/employees">Employees</Link> page.
         </Notice>
       )}
-      {roster.data && (
+      {data && (
         <PlanWorkspace
           month={month}
           caption={`Roster for ${monthName(month)}`}
           dates={dates}
-          data={roster.data}
+          data={data}
           today={today}
           editor={editor}
           selectedDay={selected}

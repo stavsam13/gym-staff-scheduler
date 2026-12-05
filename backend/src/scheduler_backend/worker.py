@@ -18,10 +18,12 @@ from pydantic import ValidationError
 
 from scheduler_backend.config import Config
 from scheduler_backend.models import Job
+from scheduler_backend.months import week_dates
 from scheduler_backend.planning import (
     InvalidRequestError,
     published_dates,
     solved_version,
+    solved_weeks,
     solver_input,
 )
 from scheduler_backend.repository import NotFoundError, Repository
@@ -55,9 +57,12 @@ def run_job(repo: Repository, job: Job) -> Job:
         inp = solver_input(
             repo,
             job.month,
+            dates=[d for w in job.weeks for d in week_dates(w)] if job.weeks else None,
+            base=previous if base else None,
             previous=previous,
             freeze_before=job.from_date if job.kind == "replan" else None,
             frozen_dates=frozen,
+            follow_last_week=job.follow_last_week,
         )
         result = solve(inp)
         if result.status == "no_solution":
@@ -65,7 +70,10 @@ def run_job(repo: Repository, job: Job) -> Job:
                 "no plan satisfies the hard rules within the time limit; "
                 "check pinned shifts and limitations"
             )
-        plan = solved_version(repo, job.month, result, job.kind, job.base_version)
+        if job.weeks:
+            plan = solved_weeks(repo, job.month, inp, result, base, job.weeks)
+        else:
+            plan = solved_version(repo, job.month, result, job.kind, job.base_version)
     except (InvalidRequestError, NotFoundError, ValidationError, ValueError) as exc:
         logger.warning("job failed", job_id=job.id, error=str(exc))
         metrics.add_metric(name="SolverJobFailed", unit=MetricUnit.Count, value=1)

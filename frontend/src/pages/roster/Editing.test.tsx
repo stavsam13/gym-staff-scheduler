@@ -45,9 +45,16 @@ describe('Generating and editing a plan', () => {
     const db = withDb(createDb())
     const user = userEvent.setup()
     renderApp('/month')
-    expect(await screen.findByText('There is no plan for February 2027 yet.')).toBeDefined()
-    await user.click(screen.getByRole('button', { name: 'Generate plan' }))
-    expect(await screen.findByText('Version 1 is ready.')).toBeDefined()
+    const form = await screen.findByRole('form', { name: 'Plan' })
+    // nothing before February to start from: "Last week’s shifts" is off
+    expect(await within(form).findByText(/has no shifts to start from/)).toBeDefined()
+    expect(within(form).getByRole('radio', { name: /Last week’s shifts/ })).toHaveProperty(
+      'disabled',
+      true,
+    )
+    await user.click(within(form).getByRole('radio', { name: /The whole month \(4 weeks\)/ }))
+    await user.click(within(form).getByRole('button', { name: 'Plan all of February 2027' }))
+    expect(await screen.findByText('February 2027 is planned.')).toBeDefined()
     expect(await screen.findByRole('table', { name: 'Roster for February 2027' })).toBeDefined()
     expect(db.plans['2027-02']).toHaveLength(1)
     expect(screen.getByRole('heading', { name: 'Warnings' })).toBeDefined()

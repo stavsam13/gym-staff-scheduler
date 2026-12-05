@@ -1,7 +1,8 @@
 import type { Violation } from '../../api/types.gen'
 import { shortDate, WEEKDAYS } from '../../lib/format'
 import { weekdayOf } from '../../lib/leave'
-import { coverage, missingHours, slotsFor } from '../../lib/roster'
+import { plannedWeeks } from '../../lib/lastWeek'
+import { coverage, missingHours, mondayOf, slotsFor } from '../../lib/roster'
 import { Button } from '../../ui'
 import type { RosterData } from './plan'
 import s from './roster.module.css'
@@ -33,7 +34,9 @@ export function PlanWarnings({
   const shown = (violations ?? []).filter((v) => !v.date || inView.has(v.date))
   const hard = shown.filter((v) => v.severity === 'hard')
   const other = shown.filter((v) => v.severity !== 'hard')
+  const planned = plannedWeeks(assignments)
   const short = dates
+    .filter((d) => planned.has(mondayOf(d)))
     .map((d) => ({
       date: d,
       missing: missingHours(coverage(d, assignments, slotsFor(d, data.curve, data.overrides))),

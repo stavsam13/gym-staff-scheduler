@@ -132,6 +132,8 @@ export interface ExtraDay {
 }
 export interface GenerateRequest {
   baseVersion?: number | null
+  followLastWeek?: boolean
+  weeks?: [string, ...string[]] | null
 }
 /**
  * A past week imported from the manager's sheet (FR-31): read-only context.
@@ -261,6 +263,7 @@ export interface Job {
   baseVersion?: number | null
   createdAt: string
   error?: string | null
+  followLastWeek?: boolean
   fromDate?: string | null
   id: string
   kind: 'generate' | 'replan'
@@ -268,6 +271,7 @@ export interface Job {
   planVersion?: number | null
   status?: 'queued' | 'running' | 'succeeded' | 'failed'
   updatedAt: string
+  weeks?: string[] | null
 }
 export interface JobAccepted {
   jobId: string
@@ -362,10 +366,12 @@ export interface PlanVersion {
   basedOn?: number | null
   createdAt: string
   dates: string[]
+  followLastWeek?: boolean
   month: string
   result?: PlanResult
   source: 'generate' | 'replan' | 'edit'
   version: number
+  weeks?: string[] | null
 }
 /**
  * A Greek national public holiday (``GET /holidays``).
@@ -432,6 +438,7 @@ export interface Weights {
   shortPeak?: number
   stabilityChange?: number
   surplusOffPeak?: number
+  templateChange?: number
 }
 export interface ShiftType {
   end: string

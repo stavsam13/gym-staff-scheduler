@@ -180,6 +180,11 @@ Each rule has a type, parameters, an optional date range, and a **Hard / Prefere
 
   Candidates that would break a hard rule are hidden by default, with a "show all" toggle. Picking one changes only those assignments. Target: under 500 ms.
 - FR-22: **Re-plan from date X.** Everything before X and every published day stays frozen, as do pinned assignments. Everything from X onwards is re-solved with a **stability penalty** (prefer the previous assignments). The result shows a **diff**: which assignments changed, per person.
+- FR-22a: **Week by week, or the whole month.** Managers often plan one week at a time, using the week before as the reference. The manager can plan:
+  - **one week** (the rest of the month stays as it is), or
+  - **every week not planned yet** (the whole month the first time).
+
+  Either way he can **start from last week**: the solver prefers the same shift on the same weekday as the week before (a soft preference, `templateChange`, below every hard rule and the coverage targets), and the result says how many days differ. **Copy last week** does the same with no solver: last week's shifts become unsaved edits, minus days that no longer fit (leave, away, closed days, a changed contract), and are checked live like any edit. A week with no shifts shows as "not planned yet": it raises no warnings and no shortfalls.
 - FR-23: Any manual edit is validated live against hard rules. Violations are shown as warnings, not blocked: the manager has the final say.
 - FR-24: Lock and unlock individual assignments (pins).
 
@@ -335,11 +340,11 @@ GET/POST           /overrides               DELETE         /overrides/{id}
 GET/POST           /rules                   GET/PUT/DELETE /rules/{id}
 GET/POST           /leave                   PUT/DELETE     /leave/{id}
 GET                /leave/balances?year=YYYY   (every employee's balance, for the Leave page)
-POST               /plans/{month}/generate         body: { baseVersion? }        → { jobId }
+POST               /plans/{month}/generate         body: { baseVersion?, weeks?, followLastWeek? } → { jobId }
 POST               /plans/{month}/replan           body: { baseVersion, fromDate } → { jobId }
 GET                /jobs/{jobId}                   → { status, planRef?, error? }
 GET                /plans/{month}                  (versions + head)
-GET/PUT            /plans/{month}/v/{n}            (read / save manual edits as new version)
+GET/PUT            /plans/{month}/v/{n}            (read / save manual edits as new version; PUT …/v/0 starts a month with no plan)
 POST               /plans/{month}/v/{n}/validate   → hard-rule violations + warnings
 POST               /plans/{month}/check            → the same for unsaved edits (body: assignments), so the grid warns while editing
 POST               /plans/{month}/v/{n}/cover      body: { date, shift | employeeId, markUnavailable?, showAll? } → ranked candidates
@@ -377,7 +382,8 @@ Request and response schemas are defined with Pydantic and validated at the edge
   4. preference violations
   5. fairness deviations (Saturdays, family balance)
   6. stability changes versus the previous version
-  7. spare-capacity placement off-peak
+  7. days that differ from last week, when the manager starts from last week (FR-22a)
+  8. spare-capacity placement off-peak
 
   All weights are configurable. Implemented defaults (Phase 1, see `solver/README.md`):
   - A missing person-hour costs 1,000 / 3,000 / 6,000 for low / normal / peak hours.
@@ -538,3 +544,4 @@ Tooling: `uv` for Python dependencies, `ruff` + `mypy`, `pre-commit`, and `pnpm`
 | D24 | Excel import of one existing weekly sheet is in v1 (Phase 3): it creates trainers, imports the week as history, proposes leave and suggested limitations, and goes through a preview before anything is saved. The file is never stored. |
 | D25 | Greek public holidays are computed in the backend (Orthodox Easter for the moveable ones). They are suggestions for date overrides, never automatic closures, and they don't count as annual-leave days. When May 1 falls in Easter week the app flags it, because the government moves it by decision. |
 | D26 | No senior tag and no "a senior every hour" setting: the manager doesn't need it. Trainers have no tags. |
+| D27 | Week-by-week planning (FR-22a) is a first-class way to plan, next to the whole month. The month stays the unit for versions; a week job plans only its week and keeps the rest of the version. |

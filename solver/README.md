@@ -72,6 +72,6 @@ Each rule falls into one of three groups:
   - Going below the peak floor costs 100,000.
 
   The result: a 6th day is used before several normal hours go thin, but not just to fill one or two low-priority hours.
-- **Preferences and fairness:** soft rules (10 × the rule's weight), Saturday spread, morning/night balance, stability against the previous version, and spreading 6th days across people.
+- **Preferences and fairness:** soft rules (10 × the rule's weight), Saturday spread, morning/night balance, stability against the previous version, repeating a template week (last week's shifts, 60 per day that differs), and spreading 6th days across people.
 
 The default time limit is 20 s. A gap-free February month is usually found in about 6 s on 2 CPU cores.

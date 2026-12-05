@@ -9,6 +9,7 @@ import type {
   HistoryWeek,
   LeaveRecord,
   OverrideRecord,
+  PlanVersion,
   Publication,
   PublicHoliday,
   Rule,
@@ -28,13 +29,15 @@ export interface MockDb {
   leave: LeaveRecord[]
   history: HistoryWeek[]
   publications: Publication[]
+  /** Every version of each planning month, oldest first. */
+  plans: Record<string, PlanVersion[]>
   holidays: Record<string, PublicHoliday[]>
 }
 
 export function createDb(options: { withStaff?: boolean } = {}): MockDb {
   const copy = structuredClone(seed) as unknown as Omit<
     MockDb,
-    'overrides' | 'rules' | 'leave' | 'history' | 'publications'
+    'overrides' | 'rules' | 'leave' | 'history' | 'publications' | 'plans'
   >
   return {
     ...copy,
@@ -44,6 +47,7 @@ export function createDb(options: { withStaff?: boolean } = {}): MockDb {
     leave: [],
     history: [],
     publications: [],
+    plans: {},
   }
 }
 

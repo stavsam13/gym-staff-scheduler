@@ -14,6 +14,8 @@ export const keys = {
   history: ['history'] as const,
   holidays: (year: number) => ['holidays', year] as const,
   leaveBalance: ['leave-balance'] as const,
+  plans: ['plans'] as const,
+  publications: ['publications'] as const,
 }
 
 export const useSettings = () => useQuery({ queryKey: keys.settings, queryFn: api.settings.get })
@@ -44,6 +46,24 @@ export const useLeaveBalance = (employeeId: string, year: number) =>
     queryKey: [...keys.leaveBalance, employeeId, year],
     queryFn: () => api.employees.leaveBalance(employeeId, year),
   })
+
+/** The newest version of a planning month, or ``null`` once we know it has none. */
+export function usePlan(month: string) {
+  const index = useQuery({
+    queryKey: [...keys.plans, month],
+    queryFn: () => api.plans.index(month),
+  })
+  const head = index.data?.head ?? null
+  const version = useQuery({
+    queryKey: [...keys.plans, month, 'v', head],
+    queryFn: () => api.plans.get(month, head!),
+    enabled: head !== null,
+  })
+  const data = index.data === undefined ? undefined : head === null ? null : version.data
+  return { data, index: index.data, error: index.error ?? version.error }
+}
+export const usePublications = () =>
+  useQuery({ queryKey: keys.publications, queryFn: () => api.publications.list() })
 
 /** A mutation that refreshes the given queries when it succeeds. */
 export function useSave<TArgs, TResult>(

@@ -372,10 +372,31 @@ export function handlers(db: MockDb): HttpHandler[] {
 
     // ------------------------------------------------------- read-only for now
     http.get(url('/history'), () => json(db.history)),
-    http.get(url('/publications'), () => json(db.publications)),
-    http.get(url('/plans/:month'), ({ params }) =>
-      json({ month: params.month, head: null, versions: [] }),
-    ),
+    http.get(url('/publications'), ({ request }) => {
+      const week = new URL(request.url).searchParams.get('weekStart')
+      return json(week ? db.publications.filter((p) => p.weekStart === week) : db.publications)
+    }),
+
+    // --------------------------------------------------------------------- plans
+    http.get(url('/plans/:month'), ({ params }) => {
+      const versions = db.plans[params.month as string] ?? []
+      return json({
+        month: params.month,
+        head: versions.at(-1)?.version ?? null,
+        versions: versions.map(({ version, basedOn, createdAt, source }) => ({
+          version,
+          basedOn: basedOn ?? null,
+          createdAt,
+          source,
+        })),
+      })
+    }),
+    http.get(url('/plans/:month/v/:version'), ({ params }) => {
+      const plan = (db.plans[params.month as string] ?? []).find(
+        (p) => p.version === Number(params.version),
+      )
+      return plan ? json(plan) : notFound('plan version')
+    }),
 
     // --------------------------------------------------------- not mocked yet
     http.all(url('/*'), ({ request }) =>

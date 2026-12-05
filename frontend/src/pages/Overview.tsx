@@ -1,7 +1,8 @@
 import { useState } from 'react'
 import { useEmployees, useShiftTypes, useStaffingCurve } from '../api/queries'
 import { ButtonLink, Card, PageHeader, QueryState } from '../ui'
-import { contractMix, longDate, monthName, openingHours, planningMonth } from '../lib/format'
+import { contractMix, longDate, openingHours } from '../lib/format'
+import { TodayCards } from './TodayCards'
 import s from './pages.module.css'
 
 export function Overview({ today: fixedToday }: { today?: Date }) {
@@ -9,7 +10,6 @@ export function Overview({ today: fixedToday }: { today?: Date }) {
   const employees = useEmployees()
   const shiftTypes = useShiftTypes()
   const curve = useStaffingCurve()
-  const month = planningMonth(today)
 
   const error = employees.error ?? shiftTypes.error ?? curve.error
   if (!employees.data || !shiftTypes.data || !curve.data) {
@@ -44,11 +44,7 @@ export function Overview({ today: fixedToday }: { today?: Date }) {
             <ButtonLink to="/setup">Start setup</ButtonLink>
           </Card>
         ) : (
-          <Card>
-            <h2>{monthName(month)}</h2>
-            <p>No plan for this month yet.</p>
-            <ButtonLink to="/month">Plan the month</ButtonLink>
-          </Card>
+          <TodayCards today={today} />
         )}
         <div className={s.grid}>
           <Card>

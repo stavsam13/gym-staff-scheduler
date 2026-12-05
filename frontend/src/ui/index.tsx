@@ -30,13 +30,16 @@ export function PageHeader({
   title,
   description,
   actions,
+  compact,
 }: {
   title: string
   description?: ReactNode
   actions?: ReactNode
+  /** Leave out the description on a phone, where the page needs the room. */
+  compact?: boolean
 }) {
   return (
-    <header className={s.pageHeader}>
+    <header className={compact ? `${s.pageHeader} ${s.compactHeader}` : s.pageHeader}>
       <div>
         <h1>{title}</h1>
         {description && <p>{description}</p>}

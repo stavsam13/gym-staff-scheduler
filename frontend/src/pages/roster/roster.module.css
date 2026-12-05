@@ -982,3 +982,163 @@
     gap: 0;
   }
 }
+
+/* 3j: the Week on a phone. The six days fit the screen: a narrow name column and no
+   totals column (the Month has them), so nothing scrolls sideways. */
+@media (width < 700px) {
+  .grid.gridWeek {
+    table-layout: fixed;
+  }
+
+  .gridWeek th,
+  .gridWeek td {
+    min-width: 0;
+  }
+
+  .grid.gridWeek .nameCol {
+    width: 76px;
+    min-width: 0;
+    max-width: none;
+    padding: 0 var(--space-1);
+    font-size: 12px;
+    text-overflow: ellipsis;
+  }
+
+  .grid.gridWeek .totalCol,
+  .gridWeek .balance {
+    display: none;
+  }
+
+  .gridWeek .cellButton {
+    min-height: 34px;
+    padding: 0;
+    font-size: 11.5px;
+    letter-spacing: -0.02em;
+  }
+
+  .gridWeek td {
+    position: relative;
+  }
+
+  /* lock and warning icons shrink into the cell's corner */
+  .gridWeek .icons {
+    position: absolute;
+    top: 1px;
+    right: 1px;
+    transform: scale(0.7);
+    transform-origin: top right;
+    pointer-events: none;
+  }
+}
+
+/* 3j: on a phone the cell editor and the save bar are a sheet above the tab bar,
+   so the grid stays where it was */
+@media (width < 800px) {
+  .editBar {
+    position: fixed;
+    inset: auto 0 calc(var(--bottom-nav-h) + env(safe-area-inset-bottom));
+    z-index: 4;
+    max-height: 70vh;
+    margin: 0;
+    padding: var(--space-3) var(--space-4) var(--space-4);
+    overflow-y: auto;
+    border-width: 1px 0 0;
+    border-radius: 14px 14px 0 0;
+    box-shadow: 0 -8px 24px rgb(0 0 0 / 70%);
+  }
+
+  .cellEditor {
+    flex-direction: column;
+    align-items: stretch;
+    gap: var(--space-2);
+  }
+
+  .cellEditor > :nth-child(2) {
+    min-width: 0;
+  }
+
+  .cellEditor .saveActions {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(0, 1fr));
+  }
+
+  .cellEditor .saveActions > *,
+  .saveRow .saveActions > * {
+    min-height: 44px;
+    padding: var(--space-2);
+    font-size: 13px;
+    white-space: normal;
+  }
+
+  .saveRow {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .saveRow .saveActions {
+    display: grid;
+    grid-template-columns: 2fr 1fr;
+  }
+}
+
+.swipeHint {
+  display: none;
+}
+
+/* 3j: touch screens only (a phone or tablet) */
+@media (hover: none) and (pointer: coarse) {
+  .swipeHint {
+    display: block;
+    margin: var(--space-2) 0 0;
+    color: var(--color-text-dim-2);
+    font-size: 13px;
+    text-align: center;
+  }
+}
+
+/* 3j: the week's title and its buttons on a phone */
+@media (width < 700px) {
+  .bar {
+    align-items: stretch;
+    margin-bottom: var(--space-3);
+  }
+
+  .bar h2 {
+    font-size: var(--text-lg);
+  }
+
+  .bar .nav {
+    display: grid;
+    grid-template-columns: auto 1fr auto;
+    width: 100%;
+  }
+
+  .bar .nav .navNext {
+    grid-column: 3;
+  }
+
+  /* Publish / Share takes a row of its own under ‹ This week › */
+  .bar .nav .navWide {
+    grid-column: 1 / -1;
+  }
+}
+
+/* 3j: the planning box on a phone: no intro, and only the chosen option explains itself */
+@media (width < 700px) {
+  .planForm .planHead p,
+  .planForm .hintLine {
+    display: none;
+  }
+
+  .planForm .choice {
+    padding: var(--space-2) var(--space-3);
+  }
+
+  .planForm .choice:not(.chosen) .choiceHint {
+    display: none;
+  }
+
+  .planForm .planActions > * {
+    flex: 1 1 100%;
+  }
+}

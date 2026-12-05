@@ -112,7 +112,7 @@ export function RosterGrid({
 
   return (
     <div className={s.gridWrap}>
-      <table className={s.grid}>
+      <table className={dates.length <= 7 ? `${s.grid} ${s.gridWeek}` : s.grid}>
         <caption className={s.caption}>{caption}</caption>
         <thead>
           <tr>

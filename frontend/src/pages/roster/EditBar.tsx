@@ -146,7 +146,7 @@ export function EditBar({
   const n = editor.changed.size
   const conflict = editor.error instanceof ApiError && editor.error.status === 409
   return (
-    <div className={s.editBar} role="region" aria-label="Edit the plan">
+    <div className={s.editBar} role="region" aria-label="Edit the plan" data-no-swipe>
       {cell && (
         <CellEditor
           key={`${cell.employeeId} ${cell.date}`}

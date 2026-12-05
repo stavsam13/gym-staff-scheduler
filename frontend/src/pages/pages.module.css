@@ -55,3 +55,49 @@
 details > summary {
   cursor: pointer;
 }
+
+/* Overview: today, this week, this month (3j) */
+.todayGrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  gap: var(--space-4);
+}
+
+.todayGrid h2 {
+  margin: var(--space-1) 0 0;
+}
+
+.todayGrid h3 {
+  margin: 0 0 var(--space-1);
+  color: var(--color-text-dim);
+  font-size: var(--text-sm);
+}
+
+.shifts {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--space-4);
+}
+
+.people {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.people li {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--space-2);
+  padding: 2px 0;
+}
+
+.ok {
+  color: var(--color-success);
+  font-weight: 700;
+}
+
+.warn {
+  color: #ffb84d;
+  font-weight: 700;
+}

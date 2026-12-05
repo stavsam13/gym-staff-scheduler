@@ -4,6 +4,7 @@ import { isoDate, monthName, shortDate } from '../../lib/format'
 import { plannedWeeks } from '../../lib/lastWeek'
 import { weekdayOf } from '../../lib/leave'
 import { addDays, currentWeek, weekDates } from '../../lib/roster'
+import { useSwipe } from '../../lib/useSwipe'
 import { Button, Notice, PageHeader, QueryState } from '../../ui'
 import type { Compare } from './useDiff'
 import { latestPublications, versionLine, weekStatus } from './plan'
@@ -82,9 +83,19 @@ export function WeekPage({ today: fixedToday }: { today?: string }) {
     setParams(next, { replace: true })
   }
 
+  // FR-26: on a phone, swipe the grid to the next or previous week
+  const swipe = useSwipe(
+    () => go({ week: addDays(week, 7), day: null, compare: null }),
+    () => go({ week: addDays(week, -7), day: null, compare: null }),
+  )
+
   return (
     <>
-      <PageHeader title="Week" description="The week you publish and share with the trainers." />
+      <PageHeader
+        title="Week"
+        description="The week you publish and share with the trainers."
+        compact
+      />
       <div className={s.bar}>
         <div>
           <h2>
@@ -104,18 +115,6 @@ export function WeekPage({ today: fixedToday }: { today?: string }) {
           </p>
         </div>
         <div className={s.nav}>
-          {data && planned && (
-            <Button
-              variant="ghost"
-              onClick={() =>
-                document
-                  .getElementById('publish')
-                  ?.scrollIntoView?.({ block: 'start', behavior: 'smooth' })
-              }
-            >
-              {publication ? 'Share' : 'Publish'}
-            </Button>
-          )}
           <Button
             variant="secondary"
             aria-label="Previous week"
@@ -130,11 +129,25 @@ export function WeekPage({ today: fixedToday }: { today?: string }) {
           )}
           <Button
             variant="secondary"
+            className={s.navNext}
             aria-label="Next week"
             onClick={() => go({ week: addDays(week, 7), day: null, compare: null })}
           >
             ›
           </Button>
+          {data && planned && (
+            <Button
+              variant="ghost"
+              className={s.navWide}
+              onClick={() =>
+                document
+                  .getElementById('publish')
+                  ?.scrollIntoView?.({ block: 'start', behavior: 'smooth' })
+              }
+            >
+              {publication ? 'Share' : 'Publish'}
+            </Button>
+          )}
         </div>
       </div>
 
@@ -213,24 +226,27 @@ export function WeekPage({ today: fixedToday }: { today?: string }) {
         </Notice>
       )}
       {data && (
-        <PlanWorkspace
-          month={month}
-          caption={`Roster for the week of ${shortDate(week)}`}
-          dates={dates}
-          data={data}
-          today={today}
-          editor={editor}
-          selectedDay={selected}
-          onSelectDay={(day) => go({ day })}
-          compare={compare?.week === week ? compare : null}
-          onCompare={(c) => setCompare(c && { ...c, week })}
-          lastWeek={{ monday: reference.monday, shifts: reference.shifts, open: lastOpen }}
-          onLastWeek={(open) => {
-            setVsLast({ week, open })
-            if (!open && params.get('compare')) go({ compare: null })
-          }}
-          onRequest={(c) => setRequestStart((r) => ({ ...c, n: (r?.n ?? 0) + 1 }))}
-        />
+        <div {...swipe}>
+          <PlanWorkspace
+            month={month}
+            caption={`Roster for the week of ${shortDate(week)}`}
+            dates={dates}
+            data={data}
+            today={today}
+            editor={editor}
+            selectedDay={selected}
+            onSelectDay={(day) => go({ day })}
+            compare={compare?.week === week ? compare : null}
+            onCompare={(c) => setCompare(c && { ...c, week })}
+            lastWeek={{ monday: reference.monday, shifts: reference.shifts, open: lastOpen }}
+            onLastWeek={(open) => {
+              setVsLast({ week, open })
+              if (!open && params.get('compare')) go({ compare: null })
+            }}
+            onRequest={(c) => setRequestStart((r) => ({ ...c, n: (r?.n ?? 0) + 1 }))}
+          />
+          <p className={s.swipeHint}>Swipe the grid left or right for the next or previous week.</p>
+        </div>
       )}
       {data && planned && (
         <PublishPanel

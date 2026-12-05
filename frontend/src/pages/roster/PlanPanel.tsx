@@ -74,6 +74,7 @@ export function PlanPanel({
     <Card className={s.planPanel}>
       <form
         aria-label="Plan"
+        className={s.planForm}
         onSubmit={(e) => {
           e.preventDefault()
           onPlan(request)

@@ -567,6 +567,127 @@
   cursor: pointer;
 }
 
+/* ------------------------------------------------- week-by-week planning (FR-22a) */
+.notPlanned {
+  color: var(--color-text-dim-2);
+  font-style: italic;
+  font-weight: 400;
+}
+
+.grid td.unplanned {
+  background: var(--color-surface-2);
+}
+
+.coverage.unplanned {
+  color: var(--color-text-dim-2);
+  font-weight: 400;
+}
+
+.planPanel {
+  margin-bottom: var(--space-4);
+  border-color: var(--color-accent);
+}
+
+.planPanel form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.planHead h2 {
+  margin: 0;
+}
+
+.choices {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  gap: var(--space-3);
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.choices legend {
+  margin-bottom: var(--space-2);
+  padding: 0;
+  font-weight: 700;
+}
+
+.choice {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-3);
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid var(--color-line-strong);
+  border-radius: var(--radius);
+  background: var(--color-surface);
+  cursor: pointer;
+}
+
+.choice input {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  margin: 2px 0 0;
+  accent-color: var(--color-accent);
+}
+
+.choice > span {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+
+.chosen {
+  border-color: var(--color-accent);
+  box-shadow: inset 0 0 0 1px var(--color-accent);
+}
+
+.choice.disabled {
+  cursor: not-allowed;
+  opacity: 0.55;
+}
+
+.choiceHint {
+  color: var(--color-text-dim);
+  font-size: 14px;
+}
+
+.inlineSelect {
+  padding: 2px var(--space-2);
+  border: 1px solid var(--color-line-strong);
+  border-radius: 4px;
+  background: var(--color-surface-2);
+  color: var(--color-text);
+  font: inherit;
+}
+
+.planActions,
+.noticeActions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.noticeActions {
+  margin-top: var(--space-3);
+}
+
+.hintLine {
+  margin: 0;
+  color: var(--color-text-dim);
+  font-size: 14px;
+}
+
+.holidayNote {
+  margin: var(--space-2) 0 0;
+}
+
+.skipped {
+  margin: var(--space-2) 0 0;
+  padding-left: var(--space-5);
+}
+
 @media (width < 700px) {
   .changeList li {
     grid-template-columns: 1fr;

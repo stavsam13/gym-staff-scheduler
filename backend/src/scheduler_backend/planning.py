@@ -253,7 +253,11 @@ def solved_weeks(
         differ = sum(1 for k in template.keys() | new.keys() if template.get(k) != new.get(k))
         notes.append(
             f"Started from the week of {first - dt.timedelta(days=7):%d/%m}: "
-            + ("every shift repeats it." if not differ else f"{differ} days differ from it.")
+            + (
+                "every shift repeats it."
+                if not differ
+                else f"{differ} {'day differs' if differ == 1 else 'days differ'} from it."
+            )
         )
     plan_result = checked.model_copy(
         update={

@@ -10,11 +10,11 @@ import {
   useShiftTypes,
   useStaffingCurve,
 } from '../../api/queries'
-import type { RosterData } from './plan'
+import { emptyPlan, type RosterData } from './plan'
 
 /**
- * Everything the grid needs for the days ``from``–``to`` of one planning month.
- * ``plan`` is null when the month has no plan yet; ``data`` waits for it all.
+ * Everything the grid needs for the days ``from``–``to`` of one planning month; ``data``
+ * waits for it all. A month with no plan yet gets an empty version 0 (``hasPlan`` false).
  */
 export function useRoster(month: string, from: string, to: string) {
   const plan = usePlan(month)
@@ -34,11 +34,10 @@ export function useRoster(month: string, from: string, to: string) {
   const queries = [employees, leave, rules, curve, overrides, publications, shiftTypes, h1, h2]
   const error = plan.error ?? queries.find((q) => q.error)?.error ?? null
   const loaded = plan.data !== undefined && queries.every((q) => q.data !== undefined)
-  let data: RosterData | null | undefined
-  if (loaded && plan.data === null) data = null
-  else if (loaded && plan.data)
+  let data: RosterData | undefined
+  if (loaded && plan.data !== undefined)
     data = {
-      plan: plan.data,
+      plan: plan.data ?? emptyPlan(month),
       employees: employees.data!,
       leave: leave.data!,
       rules: rules.data!,
@@ -49,5 +48,5 @@ export function useRoster(month: string, from: string, to: string) {
       balances: balances.data,
       shiftTypes: shiftTypes.data!,
     }
-  return { data, error, employees: employees.data }
+  return { data, hasPlan: Boolean(plan.data), error, employees: employees.data }
 }

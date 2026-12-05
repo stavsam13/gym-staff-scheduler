@@ -1,5 +1,9 @@
 import { useState } from 'react'
+import type { Assignment } from '../../api/types.gen'
+import { differenceKeys, differencesFromLastWeek } from '../../lib/lastWeek'
+import { addDays } from '../../lib/roster'
 import { Button } from '../../ui'
+import { LastWeekPanel } from './LastWeekPanel'
 import { ChangesPanel } from './ChangesPanel'
 import { useDiff, type Compare } from './useDiff'
 import { DayCoverage } from './DayCoverage'
@@ -26,6 +30,8 @@ export function PlanWorkspace({
   onSelectDay,
   compare,
   onCompare,
+  lastWeek,
+  onLastWeek,
 }: {
   month: string
   caption: string
@@ -37,13 +43,23 @@ export function PlanWorkspace({
   onSelectDay: (date: string | null) => void
   compare: Compare | null
   onCompare: (compare: Compare | null) => void
+  /** Show how this week differs from the week before (Week view, FR-22a); ``monday`` is
+   * the week before's. */
+  lastWeek?: { monday: string; shifts: Assignment[] | undefined; open: boolean }
+  onLastWeek?: (open: boolean) => void
 }) {
   const [cell, setCell] = useState<{ employeeId: string; date: string } | null>(null)
   const { plan } = data
   const diff = useDiff(month, compare)
+  const vsLastWeek =
+    lastWeek?.open && lastWeek.shifts && !editor.dirty
+      ? differencesFromLastWeek(editor.assignments, lastWeek.shifts, addDays(lastWeek.monday, 7))
+      : null
   const highlighted = editor.dirty
     ? editor.changed
-    : new Set((diff.data?.changes ?? []).map((c) => `${c.employeeId} ${c.date}`))
+    : vsLastWeek
+      ? differenceKeys(vsLastWeek)
+      : new Set((diff.data?.changes ?? []).map((c) => `${c.employeeId} ${c.date}`))
   const shown: RosterData = {
     ...data,
     plan: {
@@ -52,6 +68,11 @@ export function PlanWorkspace({
       result: { ...plan.result, violations: editor.violations ?? plan.result?.violations ?? [] },
     },
   }
+  // a week job's diff is the whole new week: last week is the useful comparison then
+  const canCompareVersion = !compare && plan.basedOn != null && !plan.weeks?.length
+  const canCompareLastWeek =
+    Boolean(lastWeek && !lastWeek.open && lastWeek.shifts?.length) &&
+    editor.assignments.some((a) => dates.includes(a.date))
   const open = (employeeId: string, date: string) => {
     setCell({ employeeId, date })
     document.querySelector(`.${s.editBar}`)?.scrollIntoView?.({ block: 'nearest' })
@@ -68,6 +89,7 @@ export function PlanWorkspace({
           const saved = await editor.save()
           if (saved) {
             setCell(null)
+            if (plan.version === 0) return
             onCompare({
               from: plan.version,
               to: saved.version,
@@ -76,7 +98,16 @@ export function PlanWorkspace({
           }
         }}
       />
-      {compare && !editor.dirty && (
+      {vsLastWeek && (
+        <LastWeekPanel
+          monday={addDays(lastWeek!.monday, 7)}
+          assignments={editor.assignments}
+          reference={lastWeek!.shifts!}
+          employees={data.employees}
+          onClose={() => onLastWeek?.(false)}
+        />
+      )}
+      {compare && !editor.dirty && !vsLastWeek && (
         <ChangesPanel
           month={month}
           compare={compare}
@@ -84,14 +115,21 @@ export function PlanWorkspace({
           onClose={() => onCompare(null)}
         />
       )}
-      {!compare && !editor.dirty && plan.basedOn != null && (
+      {!editor.dirty && !vsLastWeek && (canCompareLastWeek || canCompareVersion) && (
         <div className={s.gridTools}>
-          <Button
-            variant="ghost"
-            onClick={() => onCompare({ from: plan.basedOn!, to: plan.version })}
-          >
-            What changed in version {plan.version}
-          </Button>
+          {canCompareLastWeek && (
+            <Button variant="ghost" onClick={() => (onCompare(null), onLastWeek?.(true))}>
+              Compare with last week
+            </Button>
+          )}
+          {canCompareVersion && (
+            <Button
+              variant="ghost"
+              onClick={() => onCompare({ from: plan.basedOn!, to: plan.version })}
+            >
+              What changed in version {plan.version}
+            </Button>
+          )}
         </div>
       )}
       <RosterGrid

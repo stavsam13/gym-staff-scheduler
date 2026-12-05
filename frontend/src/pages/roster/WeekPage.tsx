@@ -1,13 +1,19 @@
 import { useState } from 'react'
 import { Link, useSearchParams } from 'react-router'
 import { isoDate, monthName, shortDate } from '../../lib/format'
+import { plannedWeeks } from '../../lib/lastWeek'
 import { weekdayOf } from '../../lib/leave'
 import { addDays, currentWeek, weekDates } from '../../lib/roster'
 import { Button, Notice, PageHeader, QueryState } from '../../ui'
 import type { Compare } from './useDiff'
 import { latestPublications, versionLine, weekStatus } from './plan'
+import { CopyNotice, JobNotices, type Finished } from './PlanNotices'
+import { PlanPanel } from './PlanPanel'
 import { PlanWorkspace } from './PlanWorkspace'
+import { useCopyWeek } from './useCopyWeek'
+import { useGeneration } from './useGeneration'
 import { usePlanEditor } from './usePlanEditor'
+import { useWeekBefore } from './useWeekBefore'
 import { useRoster } from './useRoster'
 import s from './roster.module.css'
 
@@ -23,13 +29,29 @@ export function WeekPage({ today: fixedToday }: { today?: string }) {
   const month = week.slice(0, 7)
   const dates = weekDates(week)
   const roster = useRoster(month, dates[0], dates[5])
-  const plan = roster.data?.plan ?? (roster.data === null ? null : undefined)
+  const data = roster.data
+  const plan = data?.plan
   const editor = usePlanEditor(month, plan)
+  const copying = useCopyWeek(month, editor, data)
+  const reference = useWeekBefore(month, week, editor.assignments)
   const [compare, setCompare] = useState<(Compare & { week: string }) | null>(null)
+  // "Different from last week" is open by default once a week starts from last week
+  const [vsLast, setVsLast] = useState<{ week: string; open: boolean } | null>(null)
+  const lastOpen = vsLast?.week === week ? vsLast.open : params.get('compare') === 'last'
+  const [finished, setFinished] = useState<Finished | null>(null)
+  const generation = useGeneration(month, (job, _base, request) => {
+    setFinished({ ...job, month, request })
+    if (job.status === 'succeeded' && request?.followLastWeek && request.weeks)
+      setVsLast({ week: request.weeks[0], open: true })
+  })
+  const done = finished?.request?.weeks?.[0] === week ? finished : null
   const selected = dates.includes(params.get('day') ?? '') ? params.get('day') : null
-  const publication = roster.data
-    ? latestPublications(roster.data.publications).get(week)
-    : undefined
+  const published = data ? latestPublications(data.publications) : new Map()
+  const publication = published.get(week)
+  const planned = plannedWeeks(editor.assignments).has(week)
+  const staffed = roster.employees?.some((e) => e.active !== false) ?? false
+  const showPanel =
+    Boolean(data) && staffed && !planned && !publication && !generation.busy && !editor.dirty
 
   const go = (patch: Record<string, string | null>) => {
     const next = new URLSearchParams(params)
@@ -49,13 +71,13 @@ export function WeekPage({ today: fixedToday }: { today?: string }) {
             {shortDate(dates[0])}–{shortDate(dates[5])}/{dates[5].slice(0, 4)}
           </h2>
           <p className={s.sub}>
-            {roster.data && (
+            {data && (
               <>
-                <span className={publication ? s.published : s.draft}>
-                  {weekStatus(publication)}
+                <span className={publication ? s.published : planned ? s.draft : s.notPlanned}>
+                  {weekStatus(publication, planned)}
                 </span>
                 {' · '}
-                {versionLine(roster.data.plan)} of{' '}
+                {versionLine(data.plan)} of{' '}
               </>
             )}
             <Link to={`/month?month=${month}`}>{monthName(month)}</Link>
@@ -65,44 +87,84 @@ export function WeekPage({ today: fixedToday }: { today?: string }) {
           <Button
             variant="secondary"
             aria-label="Previous week"
-            onClick={() => go({ week: addDays(week, -7), day: null })}
+            onClick={() => go({ week: addDays(week, -7), day: null, compare: null })}
           >
             ‹
           </Button>
           {week !== thisWeek && (
-            <Button variant="ghost" onClick={() => go({ week: null, day: null })}>
+            <Button variant="ghost" onClick={() => go({ week: null, day: null, compare: null })}>
               This week
             </Button>
           )}
           <Button
             variant="secondary"
             aria-label="Next week"
-            onClick={() => go({ week: addDays(week, 7), day: null })}
+            onClick={() => go({ week: addDays(week, 7), day: null, compare: null })}
           >
             ›
           </Button>
         </div>
       </div>
 
-      {roster.data === undefined && <QueryState isPending={!roster.error} error={roster.error} />}
-      {roster.data === null && (
-        <Notice title={`There is no plan for this week yet.`}>
-          It belongs to the <Link to={`/month?month=${month}`}>{monthName(month)}</Link> plan:
-          generate it on the Month page.
+      <JobNotices
+        month={month}
+        generation={generation}
+        done={done}
+        plan={plan}
+        actions={
+          <Button
+            variant="secondary"
+            onClick={() => go({ week: addDays(week, 7), day: null, compare: null })}
+          >
+            Go to the next week ›
+          </Button>
+        }
+      />
+      {copying.copied && <CopyNotice copied={copying.copied} />}
+      {showPanel && plan && (
+        <PlanPanel
+          key={week}
+          month={month}
+          week={week}
+          assignments={editor.assignments}
+          published={published}
+          today={today}
+          baseVersion={roster.hasPlan ? plan.version : null}
+          busy={generation.busy}
+          onPlan={(request) => {
+            setFinished(null)
+            void generation.generate(request)
+          }}
+          onCopy={(w, shifts) => {
+            setFinished(null)
+            copying.copy(w, shifts)
+          }}
+        />
+      )}
+
+      {data === undefined && <QueryState isPending={!roster.error} error={roster.error} />}
+      {data && !staffed && (
+        <Notice title="There is no plan for this week yet.">
+          Add your trainers first, on the <Link to="/employees">Employees</Link> page.
         </Notice>
       )}
-      {roster.data && (
+      {data && (
         <PlanWorkspace
           month={month}
           caption={`Roster for the week of ${shortDate(week)}`}
           dates={dates}
-          data={roster.data}
+          data={data}
           today={today}
           editor={editor}
           selectedDay={selected}
           onSelectDay={(day) => go({ day })}
           compare={compare?.week === week ? compare : null}
           onCompare={(c) => setCompare(c && { ...c, week })}
+          lastWeek={{ monday: reference.monday, shifts: reference.shifts, open: lastOpen }}
+          onLastWeek={(open) => {
+            setVsLast({ week, open })
+            if (!open && params.get('compare')) go({ compare: null })
+          }}
         />
       )}
     </>

@@ -1,4 +1,4 @@
-.PHONY: setup lint typecheck test check fe-check build-lambda synth deploy destroy
+.PHONY: setup lint typecheck test check fe-check api-types fe-dev build-lambda synth deploy destroy
 
 setup:            ## Install all dependencies and git hooks
 	uv sync
@@ -20,6 +20,13 @@ fe-check:         ## Lint, type-check, test and build the frontend
 	pnpm --dir frontend typecheck
 	pnpm --dir frontend test
 	pnpm --dir frontend build
+
+api-types:        ## Regenerate the frontend's API types and mock seed from the backend models
+	uv run python scripts/export_api_schema.py
+	pnpm --dir frontend api-types
+
+fe-dev:           ## Run the web app locally against the in-browser mock API (no AWS)
+	pnpm --dir frontend dev
 
 check: lint typecheck test fe-check  ## Everything CI runs
 

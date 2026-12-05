@@ -69,6 +69,24 @@ pnpm --dir frontend dev
 pnpm --dir frontend test
 ```
 
+### The web app without AWS
+
+`pnpm --dir frontend dev` (or `make fe-dev`) opens the app at <http://localhost:5173> with a
+**mock API** running in the browser: a seeded gym with the 15 fake trainers and a demo
+manager already signed in. Nothing is saved; reloading starts over. To use a deployed
+backend instead, copy `frontend/.env.example` to `frontend/.env.local` and set
+`VITE_API_URL` (real sign-in arrives in Phase 3l).
+
+The frontend's API types (`frontend/src/api/types.gen.ts`) and the mock's starting data
+(`frontend/src/mocks/seed.json`) are generated from the backend's Pydantic models. After
+changing a model, run:
+
+```bash
+make api-types
+```
+
+A test and the frontend lint fail while the generated files are out of date.
+
 ## Data and privacy
 
 The repo, tests, fixtures and screenshots use **fake names only**. Spreadsheets (`*.xlsx` and similar) are git-ignored and also blocked by a pre-commit hook and a CI check, because the manager's real sheets contain staff names. Importer tests build synthetic spreadsheets at test time.

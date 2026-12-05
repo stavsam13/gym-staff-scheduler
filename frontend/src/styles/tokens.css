@@ -1,0 +1,49 @@
+/*
+ * Brand tokens taken from the gym's website stylesheet: black background, white text,
+ * pure-yellow accent. Its paid fonts are replaced by free look-alikes that include
+ * Greek: Manrope (body, like Averta) and Fira Sans Extra Condensed (headings, like
+ * PF Grand Gothik).
+ */
+:root {
+  --color-bg: #000;
+  --color-surface: #0d0d0d;
+  --color-surface-2: #111;
+  --color-surface-3: #1c1c1c;
+  --color-line: rgb(255 255 255 / 16%);
+  --color-line-strong: rgb(255 255 255 / 28%);
+
+  --color-text: #fff;
+  --color-text-body: rgb(255 255 255 / 78%);
+  --color-text-dim: rgb(255 255 255 / 68%);
+  --color-text-dim-2: rgb(255 255 255 / 52%);
+  --color-placeholder: #b8b8b8;
+
+  --color-accent: #ff0;
+  --color-accent-dark: #8a8a00;
+  --color-on-accent: #000;
+  --color-danger: #e13636;
+  --color-success: #0ea70e;
+
+  --font-display: 'Fira Sans Extra Condensed', 'Arial Narrow', sans-serif;
+  --font-body: 'Manrope', system-ui, -apple-system, 'Segoe UI', sans-serif;
+
+  --text-sm: 12px;
+  --text-md: 16px;
+  --text-lg: 20px;
+  --text-xl: 24px;
+  --text-2xl: 28px;
+  --text-3xl: 32px;
+
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 24px;
+  --space-6: 32px;
+  --space-7: 48px;
+
+  --radius: 6px;
+  --sidebar-w: 232px;
+  --bottom-nav-h: 64px;
+  --content-max: 1520px;
+}

@@ -1,0 +1,51 @@
+/**
+ * In-memory data behind the mock API. It starts like a freshly seeded backend with the
+ * 15 fake trainers (seed.json is generated from the backend, see `make api-types`).
+ * Nothing is saved: a page reload starts over.
+ */
+import type {
+  Employee,
+  HistoryWeek,
+  LeaveRecord,
+  OverrideRecord,
+  Publication,
+  Rule,
+  Settings,
+  ShiftType,
+  StaffingCurve,
+} from '../api/types.gen'
+import seed from './seed.json'
+
+export interface MockDb {
+  settings: Settings
+  shiftTypes: ShiftType[]
+  staffingCurve: StaffingCurve['weekdays']
+  overrides: OverrideRecord[]
+  employees: Employee[]
+  rules: Rule[]
+  leave: LeaveRecord[]
+  history: HistoryWeek[]
+  publications: Publication[]
+}
+
+export function createDb(options: { withStaff?: boolean } = {}): MockDb {
+  const copy = structuredClone(seed) as unknown as Omit<
+    MockDb,
+    'overrides' | 'rules' | 'leave' | 'history' | 'publications'
+  >
+  return {
+    ...copy,
+    employees: options.withStaff === false ? [] : copy.employees,
+    overrides: [],
+    rules: [],
+    leave: [],
+    history: [],
+    publications: [],
+  }
+}
+
+let counter = 0
+export function newId(): string {
+  counter += 1
+  return `m${Date.now().toString(36)}${counter}`
+}

@@ -1,0 +1,16 @@
+{
+  "ALLOWED_SHIFTS": true,
+  "ALWAYS_WITH": false,
+  "AVOID_FAMILY": false,
+  "EARLIEST_START": true,
+  "FAMILY_ONLY": true,
+  "FIXED_DAY_OFF": false,
+  "LATEST_END": true,
+  "MAX_NIGHTS_WEEK": true,
+  "MAX_SATURDAYS_MONTH": true,
+  "NEVER_WEEKDAY": true,
+  "NOT_WITH": false,
+  "PINNED_ASSIGNMENT": true,
+  "PREFER_FAMILY": false,
+  "UNAVAILABLE_DATE": true
+}

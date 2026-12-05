@@ -259,3 +259,22 @@
 .subhead {
   margin: var(--space-5) 0 var(--space-3);
 }
+
+.block {
+  display: block;
+  margin-top: var(--space-1);
+}
+
+.holidays {
+  margin-top: var(--space-6);
+}
+
+.holidayRow {
+  grid-template-columns: minmax(190px, 1fr) minmax(0, 2fr) 130px 200px;
+}
+
+@media (width < 800px) {
+  .holidayRow {
+    grid-template-columns: 1fr auto;
+  }
+}

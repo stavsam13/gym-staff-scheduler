@@ -918,6 +918,10 @@
         "employeeId": {
           "type": "string"
         },
+        "holidaysSkipped": {
+          "default": 0,
+          "type": "integer"
+        },
         "remaining": {
           "anyOf": [
             {
@@ -1304,6 +1308,40 @@
       ],
       "title": "Priority",
       "type": "string"
+    },
+    "PublicHoliday": {
+      "additionalProperties": false,
+      "description": "A Greek national public holiday (``GET /holidays``).",
+      "properties": {
+        "date": {
+          "format": "date",
+          "type": "string"
+        },
+        "localName": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        },
+        "note": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        }
+      },
+      "required": [
+        "date",
+        "name",
+        "localName"
+      ],
+      "title": "PublicHoliday",
+      "type": "object"
     },
     "Publication": {
       "additionalProperties": false,

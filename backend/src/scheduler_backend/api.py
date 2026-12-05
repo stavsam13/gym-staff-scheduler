@@ -22,8 +22,9 @@ from aws_lambda_powertools.utilities.typing import LambdaContext
 from pydantic import BaseModel, TypeAdapter, ValidationError
 from scheduler_solver.schema import Rule, Settings, ShiftType
 
-from scheduler_backend import planning, setup_import
+from scheduler_backend import holidays, planning, setup_import
 from scheduler_backend.config import Config
+from scheduler_backend.excel_import import name_key
 from scheduler_backend.models import (
     CoverRequest,
     Employee,
@@ -301,6 +302,16 @@ def delete_override(override_id: str) -> Response[str]:
     return ok(None, 204)
 
 
+@app.get("/holidays")
+def list_holidays() -> Response[str]:
+    year = int_arg(query("year") or str(dt.date.today().year), "year")
+    if not holidays.FIRST_YEAR <= year <= holidays.LAST_YEAR:
+        raise InvalidRequestError(
+            f"year must be between {holidays.FIRST_YEAR} and {holidays.LAST_YEAR}"
+        )
+    return ok(list(holidays.public_holidays(year)))
+
+
 # ----------------------------------------------------------------- employees
 
 
@@ -321,14 +332,14 @@ def bulk_add_employees() -> Response[str]:
     rows = TypeAdapter(list[EmployeeQuickAdd]).validate_python(body())
     if not rows:
         raise InvalidRequestError("send at least one row")
-    existing = {e.name.casefold() for e in repo().list_employees()}
+    existing = {name_key(e.name) for e in repo().list_employees()}
     created = []
     for row in rows:
-        if row.name.strip().casefold() in existing:
-            continue  # already there: match, don't duplicate (FR-31)
+        if name_key(row.name) in existing:
+            continue  # already there (ignoring case and accents): match, don't duplicate
         employee = Employee(id=new_id(), name=row.name.strip(), contract_hours=row.contract_hours)
         repo().put_employee(employee)
-        existing.add(employee.name.casefold())
+        existing.add(name_key(employee.name))
         created.append(employee)
     return ok(created, 201)
 

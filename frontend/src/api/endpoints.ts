@@ -23,6 +23,7 @@ import type {
   PlanIndex,
   PlanVersion,
   Publication,
+  PublicHoliday,
   ReplanRequest,
   Rule,
   Settings,
@@ -55,6 +56,9 @@ export const api = {
     list: () => request<OverrideRecord[]>('GET', '/overrides'),
     create: (body: New<OverrideRecord>) => request<OverrideRecord>('POST', '/overrides', { body }),
     remove: (id: string) => request<void>('DELETE', `/overrides/${enc(id)}`),
+  },
+  holidays: {
+    list: (year: number) => request<PublicHoliday[]>('GET', `/holidays?year=${year}`),
   },
   employees: {
     list: () => request<Employee[]>('GET', '/employees'),

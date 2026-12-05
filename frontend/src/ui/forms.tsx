@@ -1,4 +1,10 @@
-import { useId, type InputHTMLAttributes, type ReactNode, type SelectHTMLAttributes } from 'react'
+import {
+  useId,
+  type InputHTMLAttributes,
+  type ReactNode,
+  type SelectHTMLAttributes,
+  type TextareaHTMLAttributes,
+} from 'react'
 import { WEEKDAYS } from '../lib/format'
 import s from './forms.module.css'
 
@@ -51,6 +57,27 @@ export function TextField({
         <input
           id={id}
           className={s.input}
+          aria-describedby={describedBy}
+          aria-invalid={error ? true : undefined}
+          {...props}
+        />
+      )}
+    </Field>
+  )
+}
+
+export function TextAreaField({
+  label,
+  hint,
+  error,
+  ...props
+}: FieldProps & TextareaHTMLAttributes<HTMLTextAreaElement>) {
+  return (
+    <Field label={label} hint={hint} error={error}>
+      {({ id, describedBy }) => (
+        <textarea
+          id={id}
+          className={`${s.input} ${s.textarea}`}
           aria-describedby={describedBy}
           aria-invalid={error ? true : undefined}
           {...props}

@@ -71,6 +71,16 @@ class OverrideRecord(DateOverride):
     id: str
 
 
+class PublicHoliday(Model):
+    """A Greek national public holiday (``GET /holidays``)."""
+
+    date: dt.date
+    name: str
+    local_name: str
+    note: str | None = None
+    """Set when the date may move, for example May 1 in Easter week."""
+
+
 class LeaveBalance(Model):
     employee_id: str
     year: int
@@ -79,6 +89,8 @@ class LeaveBalance(Model):
     remaining: float | None
     by_type: dict[str, float]
     counting_basis: int
+    holidays_skipped: int = 0
+    """Public holidays inside the leave that were not counted as leave days."""
 
 
 # ------------------------------------------------------------------------- plans

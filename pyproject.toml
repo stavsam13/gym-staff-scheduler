@@ -37,8 +37,8 @@ extend-exclude = ["frontend", "cdk.out"]
 select = ["E", "W", "F", "I", "B", "UP", "SIM", "RUF", "N", "PT"]
 
 [tool.ruff.lint.per-file-ignores]
-# The importer reads Greek sheets: Greek letters in these fixtures are intended.
-"backend/tests/{sheet_factory,test_excel_import,test_import_api}.py" = ["RUF001", "RUF003"]
+# Greek names and holidays in these tests and fixtures are intended.
+"backend/tests/{sheet_factory,test_excel_import,test_import_api,test_api,test_holidays}.py" = ["RUF001", "RUF003"]
 
 [tool.mypy]
 python_version = "3.12"

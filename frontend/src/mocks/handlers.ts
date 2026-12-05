@@ -6,13 +6,17 @@
 import { delay, http, HttpResponse, type HttpHandler } from 'msw'
 import type {
   Employee,
+  EmployeeQuickAdd,
+  LeaveBalance,
   OverrideRecord,
+  Rule,
   Settings,
   ShiftType,
   Slot,
   StaffingCurve,
 } from '../api/types.gen'
 import { apiHref } from '../config'
+import { nameKey } from '../lib/quickAdd'
 import { newId, type MockDb } from './db'
 
 const json = (body: unknown, status = 200) => HttpResponse.json(body as object, { status })
@@ -43,6 +47,91 @@ function checkSlots(slots: Slot[], loc: string[]) {
   if (new Set(hours).size !== hours.length) return invalidBody(loc, 'an hour appears twice')
   if (slots.some((slot) => slot.minStaff < 0)) return invalidBody(loc, 'minimum must be ≥ 0')
   return null
+}
+
+/** Mirrors the backend's Employee validation. */
+function checkEmployee(e: Omit<Employee, 'id'>) {
+  if (!e.name?.trim()) return invalidBody(['name'], 'name is required')
+  if (e.name.length > 80) return invalidBody(['name'], 'at most 80 characters')
+  if (!(e.contractHours >= 1 && e.contractHours <= 12))
+    return invalidBody(['contractHours'], 'must be between 1 and 12')
+  if (e.daysPerWeek !== undefined && !(e.daysPerWeek >= 0 && e.daysPerWeek <= 6))
+    return invalidBody(['daysPerWeek'], 'must be between 0 and 6')
+  if ((e.note ?? '').length > 500) return invalidBody(['note'], 'at most 500 characters')
+  return null
+}
+
+/** Mirrors the solver's Rule validation and the API's employee check (FR-9). */
+function checkRule(db: MockDb, r: Omit<Rule, 'id'>) {
+  const p = r.params ?? {}
+  const ids = new Set(db.employees.map((e) => e.id))
+  if (!ids.has(r.employeeId)) return invalid(`unknown employee ${r.employeeId}`)
+  if (r.from && r.to && r.to < r.from) return invalidBody([], "'to' is before 'from'")
+  switch (r.type) {
+    case 'FAMILY_ONLY':
+    case 'PREFER_FAMILY':
+    case 'AVOID_FAMILY':
+      if (!['morning', 'night'].includes(String(p.family))) return invalidBody(['params'], 'pick mornings or nights')
+      break
+    case 'ALLOWED_SHIFTS':
+      if (!Array.isArray(p.shifts) || !p.shifts.length)
+        return invalidBody(['params'], "'shifts' must be a non-empty list of 'HH:MM-HH:MM'")
+      break
+    case 'EARLIEST_START':
+    case 'LATEST_END':
+      if (!TIME.test(String(p.time))) return invalidBody(['params'], 'time must be HH:MM')
+      break
+    case 'NEVER_WEEKDAY':
+      if (!Array.isArray(p.weekdays) || !p.weekdays.length)
+        return invalidBody(['params'], "'weekdays' must be a non-empty list of 0..6")
+      break
+    case 'UNAVAILABLE_DATE':
+      if (!r.from) return invalidBody([], "UNAVAILABLE_DATE needs 'from' (and optionally 'to')")
+      break
+    case 'MAX_SATURDAYS_MONTH':
+    case 'MAX_NIGHTS_WEEK':
+      if (!(Number(p.max) >= 0)) return invalidBody(['params'], "'max' must be >= 0")
+      break
+    case 'NOT_WITH':
+    case 'ALWAYS_WITH':
+      if (p.otherEmployeeId === r.employeeId)
+        return invalidBody([], 'a pair rule needs two different employees')
+      if (!ids.has(String(p.otherEmployeeId))) return invalid(`unknown employee ${String(p.otherEmployeeId)}`)
+      break
+  }
+  return null
+}
+
+const DAY_MS = 86_400_000
+
+/** FR-13 like the backend: working days by type, public holidays not counted. */
+function leaveBalance(db: MockDb, employee: Employee, year: number): LeaveBalance {
+  const basis = db.settings.leaveCountingBasis ?? 5
+  const holidays = new Set((db.holidays[String(year)] ?? []).map((h) => h.date))
+  const byType: Record<string, number> = { annual: 0, sick: 0, other: 0 }
+  let holidaysSkipped = 0
+  for (const lv of db.leave.filter((l) => l.employeeId === employee.id)) {
+    const first = Math.max(Date.parse(lv.start), Date.UTC(year, 0, 1))
+    const last = Math.min(Date.parse(lv.end), Date.UTC(year, 11, 31))
+    for (let t = first; t <= last; t += DAY_MS) {
+      const day = new Date(t)
+      if ((day.getUTCDay() + 6) % 7 >= basis) continue
+      if (holidays.has(day.toISOString().slice(0, 10))) {
+        if ((lv.type ?? 'annual') === 'annual') holidaysSkipped += 1
+      } else byType[lv.type ?? 'annual'] += 1
+    }
+  }
+  const allowance = employee.leaveAllowance?.[String(year)] ?? null
+  return {
+    employeeId: employee.id,
+    year,
+    allowance,
+    used: byType.annual,
+    remaining: allowance === null ? null : allowance - byType.annual,
+    byType,
+    countingBasis: basis,
+    holidaysSkipped,
+  }
 }
 
 export function handlers(db: MockDb): HttpHandler[] {
@@ -126,16 +215,96 @@ export function handlers(db: MockDb): HttpHandler[] {
       const employee = db.employees.find((e) => e.id === params.id)
       return employee ? json(employee) : notFound('employee')
     }),
+    http.post(url('/employees/bulk'), async ({ request }) => {
+      const rows = (await request.json()) as EmployeeQuickAdd[]
+      if (!rows.length) return invalid('send at least one row')
+      for (const [i, row] of rows.entries()) {
+        const problem = checkEmployee(row)
+        if (problem) return invalidBody([String(i), 'name'], 'name is required')
+      }
+      const existing = new Set(db.employees.map((e) => nameKey(e.name)))
+      const created: Employee[] = []
+      for (const row of rows) {
+        if (existing.has(nameKey(row.name))) continue
+        const employee: Employee = {
+          id: newId(),
+          name: row.name.trim(),
+          contractHours: row.contractHours,
+          daysPerWeek: 5,
+          leaveAllowance: {},
+          tags: [],
+          active: true,
+          note: '',
+        }
+        db.employees.push(employee)
+        existing.add(nameKey(employee.name))
+        created.push(employee)
+      }
+      return json(created, 201)
+    }),
     http.post(url('/employees'), async ({ request }) => {
       const body = (await request.json()) as Omit<Employee, 'id'>
-      if (!body.name?.trim()) return invalid('name is required')
-      const employee: Employee = { ...body, id: newId() }
+      const problem = checkEmployee(body)
+      if (problem) return problem
+      const employee: Employee = { daysPerWeek: 5, tags: [], active: true, note: '', leaveAllowance: {}, ...body, name: body.name.trim(), id: newId() }
       db.employees.push(employee)
       return json(employee, 201)
     }),
+    http.put(url('/employees/:id'), async ({ params, request }) => {
+      const index = db.employees.findIndex((e) => e.id === params.id)
+      if (index < 0) return notFound('employee')
+      const body = (await request.json()) as Employee
+      const problem = checkEmployee(body)
+      if (problem) return problem
+      db.employees[index] = { ...body, name: body.name.trim(), id: String(params.id) }
+      return json(db.employees[index])
+    }),
+    http.delete(url('/employees/:id'), ({ params }) => {
+      const id = String(params.id)
+      if (!db.employees.some((e) => e.id === id)) return notFound('employee')
+      db.employees = db.employees.filter((e) => e.id !== id)
+      db.rules = db.rules.filter((r) => r.employeeId !== id && r.params?.otherEmployeeId !== id)
+      db.leave = db.leave.filter((l) => l.employeeId !== id)
+      return new HttpResponse(null, { status: 204 })
+    }),
+    http.get(url('/employees/:id/leave-balance'), ({ params, request }) => {
+      const employee = db.employees.find((e) => e.id === params.id)
+      if (!employee) return notFound('employee')
+      const year = Number(new URL(request.url).searchParams.get('year') ?? new Date().getFullYear())
+      return json(leaveBalance(db, employee, year))
+    }),
+    http.get(url('/holidays'), ({ request }) => {
+      const year = new URL(request.url).searchParams.get('year') ?? String(new Date().getFullYear())
+      const list = db.holidays[year]
+      return list ? json(list) : invalid(`the mock API knows holidays for ${Object.keys(db.holidays)[0]}–${Object.keys(db.holidays).at(-1)} only`)
+    }),
+
+    // --------------------------------------------------------------------- rules
+    http.get(url('/rules'), () => json(db.rules)),
+    http.post(url('/rules'), async ({ request }) => {
+      const body = (await request.json()) as Omit<Rule, 'id'>
+      const problem = checkRule(db, body)
+      if (problem) return problem
+      const rule: Rule = { params: {}, weight: 10, ...body, id: newId() }
+      db.rules.push(rule)
+      return json(rule, 201)
+    }),
+    http.put(url('/rules/:id'), async ({ params, request }) => {
+      const index = db.rules.findIndex((r) => r.id === params.id)
+      if (index < 0) return notFound('rule')
+      const body = (await request.json()) as Rule
+      const problem = checkRule(db, body)
+      if (problem) return problem
+      db.rules[index] = { ...body, id: String(params.id) }
+      return json(db.rules[index])
+    }),
+    http.delete(url('/rules/:id'), ({ params }) => {
+      const before = db.rules.length
+      db.rules = db.rules.filter((r) => r.id !== params.id)
+      return db.rules.length < before ? new HttpResponse(null, { status: 204 }) : notFound('rule')
+    }),
 
     // ------------------------------------------------------- read-only for now
-    http.get(url('/rules'), () => json(db.rules)),
     http.get(url('/leave'), () => json(db.leave)),
     http.get(url('/history'), () => json(db.history)),
     http.get(url('/publications'), () => json(db.publications)),

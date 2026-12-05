@@ -28,12 +28,12 @@ describe('App', () => {
     const user = userEvent.setup()
     renderApp('/')
     const nav = screen.getByRole('navigation', { name: 'Main' })
-    await user.click(within(nav).getByRole('link', { name: 'Employees' }))
-    expect(await screen.findByRole('heading', { name: 'Employees' })).toBeDefined()
-    expect(within(nav).getByRole('link', { name: 'Employees' }).getAttribute('aria-current')).toBe(
+    await user.click(within(nav).getByRole('link', { name: 'Leave' }))
+    expect(await screen.findByRole('heading', { name: 'Leave' })).toBeDefined()
+    expect(within(nav).getByRole('link', { name: 'Leave' }).getAttribute('aria-current')).toBe(
       'page',
     )
-    expect(screen.getByText('Coming in 3d')).toBeDefined()
+    expect(screen.getByText('Coming in 3e')).toBeDefined()
   })
 
   it('shows API errors with a retry', async () => {

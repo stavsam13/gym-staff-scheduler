@@ -115,7 +115,7 @@ v1 has **exactly one user account**. Self sign-up is disabled. The manager is an
   | 22:00–23:00 | 5 |
 
   Saturday is 10:00–18:00 with a minimum of 5. Exact values are confirmed with the manager (§13).
-- FR-7: **Date overrides:** holiday closures, shorter hours, or a different minimum on a given date.
+- FR-7: **Date overrides:** holiday closures, shorter hours, or a different minimum on a given date. The app lists the coming **Greek public holidays** (fixed dates plus Clean Monday, Good Friday, Easter Sunday and Monday, and Whit Monday, from Orthodox Easter) so the manager can mark each one closed or set its hours in one click. A holiday stays a normal working day until he does: the app never closes the gym by itself.
 - FR-8: An assignment stores its own start and end times. Editing a shift type or the curve never changes existing plans or publications.
 
 ### 6.3 Limitations (rules)
@@ -155,7 +155,7 @@ Each rule has a type, parameters, an optional date range, and a **Hard / Prefere
 ### 6.4 Leave (ΑΔΕΙΑ)
 - FR-11: The manager records leave: employee, date range, type (`annual`, `sick`, `other`), and an optional internal note. In v1 he enters it himself when staff ask.
 - FR-12: Leave is a hard block for generation.
-- FR-13: **Leave balance:** used, allowance and remaining per year, per employee. Only `annual` counts against the allowance. Only working days count, using the **counting basis** setting (default 5-day, so Saturday is not counted; the 6-day option counts Mon–Sat). There's no automatic carry-over between years: the manager can set a starting balance.
+- FR-13: **Leave balance:** used, allowance and remaining per year, per employee. Only `annual` counts against the allowance. Only working days count, using the **counting basis** setting (default 5-day, so Saturday is not counted; the 6-day option counts Mon–Sat). Public holidays inside a leave period are not counted as leave days. There's no automatic carry-over between years: the manager can set a starting balance.
 - FR-14: Saving leave that would go over the allowance shows a warning but is not blocked.
 - FR-15: **Leave view:** a year or month calendar of who is off, plus a balance table. The month planner shows a small balance badge next to each name.
 
@@ -330,6 +330,7 @@ GET                /history                 DELETE /history/{weekStart}   (impor
 POST               /employees/bulk          body: [{ name, contractHours }]
 GET/POST           /employees               GET/PUT/DELETE /employees/{id}
 GET                /employees/{id}/leave-balance?year=YYYY
+GET                /holidays?year=YYYY      → Greek public holidays of that year
 GET/POST           /shift-types             GET/PUT/DELETE /shift-types/{id}
 GET/PUT            /staffing-curve          (all weekdays)
 GET/POST           /overrides               DELETE         /overrides/{id}
@@ -535,3 +536,4 @@ Tooling: `uv` for Python dependencies, `ruff` + `mypy`, `pre-commit`, and `pnpm`
 | D22 | A shared pure-Python rule checker (no OR-Tools) powers validation and "who can cover?". The SQS async solve is kept on purpose. |
 | D23 | Setup is a one-time wizard (§6.9). The manager describes staff, never the schedule. All gym-level settings come pre-seeded. |
 | D24 | Excel import of one existing weekly sheet is in v1 (Phase 3): it creates trainers, imports the week as history, proposes leave and suggested limitations, and goes through a preview before anything is saved. The file is never stored. |
+| D25 | Greek public holidays are computed in the backend (Orthodox Easter for the moveable ones). They are suggestions for date overrides, never automatic closures, and they don't count as annual-leave days. When May 1 falls in Easter week the app flags it, because the government moves it by decision. |

@@ -281,6 +281,7 @@ export interface LeaveBalance {
   }
   countingBasis: number
   employeeId: string
+  holidaysSkipped?: number
   remaining: number | null
   used: number
   year: number
@@ -366,6 +367,18 @@ export interface PlanVersion {
   result?: PlanResult
   source: 'generate' | 'replan' | 'edit'
   version: number
+}
+/**
+ * A Greek national public holiday (``GET /holidays``).
+ *
+ * This interface was referenced by `GymSchedulerApi`'s JSON-Schema
+ * via the `definition` "PublicHoliday".
+ */
+export interface PublicHoliday {
+  date: string
+  localName: string
+  name: string
+  note?: string | null
 }
 export interface Publication {
   assignments: Assignment[]

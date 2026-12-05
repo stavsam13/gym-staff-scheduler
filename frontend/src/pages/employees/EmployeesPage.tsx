@@ -1,0 +1,139 @@
+import { useState } from 'react'
+import { Link, useSearchParams } from 'react-router'
+import { useEmployees, useRules } from '../../api/queries'
+import type { Employee, Rule } from '../../api/types.gen'
+import { contractMix } from '../../lib/format'
+import { nameKey } from '../../lib/quickAdd'
+import { describeRule } from '../../lib/rules'
+import { Badge, Button, Card, PageHeader, QueryState } from '../../ui'
+import { TextField, Toggle } from '../../ui/forms'
+import { NewEmployeeForm } from './EmployeeForm'
+import s from './employees.module.css'
+import { QuickAdd } from './QuickAdd'
+
+type Panel = 'quick' | 'new' | null
+
+/** The trainers (FR-1), with quick-add for many at once (FR-30). */
+export function EmployeesPage() {
+  const employees = useEmployees()
+  const rules = useRules()
+  const [params, setParams] = useSearchParams()
+  const panel = (params.get('add') as Panel) ?? null
+  const setPanel = (next: Panel) => setParams(next ? { add: next } : {}, { replace: true })
+  const [query, setQuery] = useState('')
+  const [showInactive, setShowInactive] = useState(false)
+
+  const list = employees.data ?? []
+  const active = list.filter((e) => e.active !== false)
+  const inactive = list.length - active.length
+  const shown = list
+    .filter((e) => showInactive || e.active !== false)
+    .filter((e) => nameKey(e.name).includes(nameKey(query)))
+    .sort((a, b) => a.name.localeCompare(b.name, 'el'))
+
+  return (
+    <>
+      <PageHeader
+        title="Employees"
+        description={
+          employees.data
+            ? active.length
+              ? `${active.length} trainers: ${contractMix(list)}.`
+              : 'No trainers yet. Add them one by one or paste a list.'
+            : 'Your trainers and their limitations.'
+        }
+        actions={
+          <>
+            <Button variant="secondary" onClick={() => setPanel('quick')}>
+              Quick-add several
+            </Button>
+            <Button onClick={() => setPanel('new')}>Add trainer</Button>
+          </>
+        }
+      />
+
+      {panel === 'quick' && (
+        <Card className={s.panel}>
+          <QuickAdd existing={list} onClose={() => setPanel(null)} />
+        </Card>
+      )}
+      {panel === 'new' && (
+        <Card className={s.panel}>
+          <NewEmployeeForm onClose={() => setPanel(null)} />
+        </Card>
+      )}
+
+      {!employees.data ? (
+        <QueryState
+          isPending={!employees.error}
+          error={employees.error}
+          retry={() => employees.refetch()}
+        />
+      ) : list.length === 0 ? null : (
+        <>
+          <div className={s.toolbar}>
+            <div className={s.search}>
+              <TextField
+                label="Find a trainer"
+                type="search"
+                value={query}
+                onChange={(e) => setQuery(e.target.value)}
+              />
+            </div>
+            {inactive > 0 && (
+              <Toggle
+                label={`Show inactive (${inactive})`}
+                checked={showInactive}
+                onChange={setShowInactive}
+              />
+            )}
+          </div>
+          {shown.length === 0 ? (
+            <p className={s.dim}>No trainer matches “{query}”.</p>
+          ) : (
+            <ul className={s.rows} aria-label="Trainers">
+              {shown.map((e) => (
+                <EmployeeRow
+                  key={e.id}
+                  employee={e}
+                  rules={(rules.data ?? []).filter((r) => r.employeeId === e.id)}
+                  nameOf={(id) => list.find((x) => x.id === id)?.name ?? 'someone removed'}
+                />
+              ))}
+            </ul>
+          )}
+        </>
+      )}
+    </>
+  )
+}
+
+function EmployeeRow({
+  employee: e,
+  rules,
+  nameOf,
+}: {
+  employee: Employee
+  rules: Rule[]
+  nameOf: (id: string) => string
+}) {
+  const limits = rules.filter((r) => r.type !== 'PINNED_ASSIGNMENT').map((r) => describeRule(r, nameOf))
+  return (
+    <li className={s.row} data-inactive={e.active === false}>
+      <span className={s.name}>
+        <Link to={`/employees/${e.id}`}>{e.name}</Link>
+        {e.tags?.includes('senior') && <Badge>Senior</Badge>}
+        {e.active === false && <Badge tone="danger">Inactive</Badge>}
+      </span>
+      <span className={s.dim}>
+        {e.contractHours}h × {e.daysPerWeek ?? 5}
+      </span>
+      <span className={s.limits} title={limits.join(' · ')}>
+        {limits.length ? limits.join(' · ') : 'No limitations'}
+      </span>
+      <Link to={`/employees/${e.id}?tab=limitations`} className={s.small} aria-label={`Limitations of ${e.name}`}>
+        {limits.length ? 'Edit' : 'Add'} limitations
+      </Link>
+    </li>
+  )
+}

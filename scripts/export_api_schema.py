@@ -2,7 +2,9 @@
 
 - ``frontend/src/api/schema.json``: JSON Schema of every request and response body.
 - ``frontend/src/mocks/seed.json``: the default gym (settings, shift types, staffing
-  curve) plus the 15 fake trainers, so the mock API starts like a seeded backend.
+  curve) plus the 15 fake trainers, so the mock API starts like a seeded backend, and
+  the Greek public holidays of the years around now (computed in Python only).
+- ``frontend/src/api/rule-defaults.json``: which rule types are hard by default.
 
 The frontend generates ``types.gen.ts`` from it (``pnpm api-types``), so the React app
 and the Lambda share one schema: the Pydantic models. Run ``make api-types`` after
@@ -19,13 +21,17 @@ from typing import Any
 from pydantic import BaseModel
 from pydantic.json_schema import JsonSchemaMode, models_json_schema
 from scheduler_backend import models as m
+from scheduler_backend.holidays import public_holidays
 from scheduler_solver.defaults import default_shift_types, default_staffing_curve
 from scheduler_solver.samples import STAFF
-from scheduler_solver.schema import Rule, Settings, ShiftType, Slot
+from scheduler_solver.schema import DEFAULT_HARD, Rule, Settings, ShiftType, Slot
 
 FRONTEND = Path(__file__).resolve().parents[1] / "frontend" / "src"
 OUT = FRONTEND / "api" / "schema.json"
 SEED_OUT = FRONTEND / "mocks" / "seed.json"
+RULES_OUT = FRONTEND / "api" / "rule-defaults.json"
+HOLIDAY_YEARS = range(2025, 2036)
+"""Fixed so the committed seed doesn't change with the clock."""
 
 # What the API returns (and what PUT routes take back whole).
 RESPONSES: list[type[BaseModel]] = [
@@ -37,6 +43,7 @@ RESPONSES: list[type[BaseModel]] = [
     m.LeaveRecord,
     m.OverrideRecord,
     m.LeaveBalance,
+    m.PublicHoliday,
     m.StaffingCurve,
     m.PlanVersion,
     m.PlanIndex,
@@ -102,6 +109,7 @@ def seed() -> dict[str, Any]:
         "employees": [
             dump(m.Employee(id=i, name=n, contract_hours=h, tags=t)) for i, n, h, t in STAFF
         ],
+        "holidays": {str(year): [dump(h) for h in public_holidays(year)] for year in HOLIDAY_YEARS},
     }
 
 
@@ -110,7 +118,8 @@ def _json(value: Any) -> str:
 
 
 def outputs() -> dict[Path, str]:
-    return {OUT: _json(build()), SEED_OUT: _json(seed())}
+    hard = {t.value: is_hard for t, is_hard in DEFAULT_HARD.items()}
+    return {OUT: _json(build()), SEED_OUT: _json(seed()), RULES_OUT: _json(hard)}
 
 
 def main(argv: list[str]) -> int:

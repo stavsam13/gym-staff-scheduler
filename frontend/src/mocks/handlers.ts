@@ -9,6 +9,7 @@ import type {
   DropCheck,
   Assignment,
   Employee,
+  ImportCommit,
   EmployeeQuickAdd,
   LeaveBalance,
   LeaveRecord,
@@ -30,6 +31,7 @@ import { clampToYear, countLeaveDays, overlapping } from '../lib/leave'
 import { nameKey } from '../lib/quickAdd'
 import { mondaysOf, planningDates, weekDates } from '../lib/roster'
 import { newId, type MockDb } from './db'
+import { fakeImportCommit, fakeImportPreview } from './fakeImport'
 import { fakeCheck } from './fakeCheck'
 import { fakeCover } from './fakeCover'
 import { fakeDrops } from './fakeDrops'
@@ -460,6 +462,16 @@ export function handlers(db: MockDb): HttpHandler[] {
 
     // ------------------------------------------------------- read-only for now
     http.get(url('/history'), () => json(db.history)),
+    // FR-31: the demo can't read a real sheet; any .xlsx gives a made-up week
+    http.post(url('/setup/import/excel'), async ({ request }) => {
+      const size = (await request.arrayBuffer()).byteLength
+      if (size === 0) return invalid('send the .xlsx file as the body')
+      if (size > 1_000_000) return invalid('the file is larger than 1 MB')
+      return json(fakeImportPreview(db))
+    }),
+    http.post(url('/setup/import/commit'), async ({ request }) =>
+      json(fakeImportCommit(db, (await request.json()) as ImportCommit), 201),
+    ),
 
     // -------------------------------------------------------------- publications
     http.get(url('/publications'), ({ request }) => {

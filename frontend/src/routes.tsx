@@ -7,7 +7,7 @@ import { ShiftsPage } from './pages/shifts/ShiftsPage'
 import { EmployeePage } from './pages/employees/EmployeePage'
 import { EmployeesPage } from './pages/employees/EmployeesPage'
 import { LeavePage } from './pages/leave/LeavePage'
-import { SetupPage } from './pages/Placeholders'
+import { SetupPage } from './pages/setup/SetupPage'
 import { MonthPage } from './pages/roster/MonthPage'
 import { WeekPage } from './pages/roster/WeekPage'
 

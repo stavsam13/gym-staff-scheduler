@@ -7,6 +7,8 @@ checker, and generation goes through SQS to the solver Lambda.
 
 from __future__ import annotations
 
+import base64
+import binascii
 import datetime as dt
 import json
 from collections.abc import Callable
@@ -20,13 +22,14 @@ from aws_lambda_powertools.utilities.typing import LambdaContext
 from pydantic import BaseModel, TypeAdapter, ValidationError
 from scheduler_solver.schema import Rule, Settings, ShiftType
 
-from scheduler_backend import planning
+from scheduler_backend import planning, setup_import
 from scheduler_backend.config import Config
 from scheduler_backend.models import (
     CoverRequest,
     Employee,
     EmployeeQuickAdd,
     GenerateRequest,
+    ImportCommit,
     Job,
     JobAccepted,
     JobKind,
@@ -174,6 +177,52 @@ def _invalid_body(exc: ValidationError) -> Response[str]:
         for e in exc.errors(include_url=False)
     ]
     return error(422, "invalid request body", details)
+
+
+# ------------------------------------------------------------- setup / import
+
+
+def upload_bytes() -> bytes:
+    """The uploaded .xlsx: a raw binary body, or JSON ``{"fileBase64": ...}``.
+
+    The bytes stay in memory for this request only: never stored, never logged (FR-33).
+    """
+    event = app.current_event
+    if event.is_base64_encoded:
+        encoded = event.body or ""
+    else:
+        payload = body()
+        if not isinstance(payload, dict) or not isinstance(payload.get("fileBase64"), str):
+            raise InvalidRequestError("send the .xlsx file as the body, or as fileBase64")
+        encoded = payload["fileBase64"]
+    try:
+        data = base64.b64decode(encoded, validate=True)
+    except binascii.Error:
+        raise InvalidRequestError("the file could not be decoded") from None
+    if not data:
+        raise InvalidRequestError("the file is empty")
+    return data
+
+
+@app.post("/setup/import/excel")
+def import_excel_preview() -> Response[str]:
+    return ok(setup_import.preview(repo(), upload_bytes()))
+
+
+@app.post("/setup/import/commit")
+def import_commit() -> Response[str]:
+    return ok(setup_import.commit(repo(), parse(ImportCommit)), 201)
+
+
+@app.get("/history")
+def list_history() -> Response[str]:
+    return ok(repo().list_history_weeks())
+
+
+@app.delete("/history/<week_start>")
+def delete_history(week_start: str) -> Response[str]:
+    repo().delete_history_week(date_arg(week_start, "weekStart"))
+    return ok(None, 204)
 
 
 # ------------------------------------------------------------------ settings

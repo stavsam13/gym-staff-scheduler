@@ -20,6 +20,7 @@ from scheduler_solver.schema import Rule, Settings, ShiftType, Slot
 
 from scheduler_backend.models import (
     Employee,
+    HistoryWeek,
     Job,
     LeaveRecord,
     OverrideRecord,
@@ -217,6 +218,10 @@ class Repository:
                 self._delete(f"RULE#{rule.id}")
         for leave in self.list_leave(employee_id):
             self._delete(self._leave_sk(leave))
+        for week in self.list_history_weeks():
+            kept = [a for a in week.assignments if a.employee_id != employee_id]
+            if len(kept) != len(week.assignments):
+                self.put_history_week(week.model_copy(update={"assignments": kept}))
         from scheduler_backend.models import ANONYMOUS_NAME
 
         for pub in self.list_publications():
@@ -226,6 +231,19 @@ class Repository:
                     _vsk(f"PUB#{pub.week_start}", pub.version),
                     pub.model_copy(update={"names": names}),
                 )
+
+    # -------------------------------------------------------------------- history
+
+    def list_history_weeks(self) -> list[HistoryWeek]:
+        return self._list("HISTORY#", HistoryWeek)
+
+    def put_history_week(self, week: HistoryWeek) -> None:
+        """Store an imported past week; importing the same week again replaces it."""
+        self._put(f"HISTORY#{week.week_start.isoformat()}", week)
+
+    def delete_history_week(self, week_start: dt.date) -> None:
+        if not self._delete(f"HISTORY#{week_start.isoformat()}"):
+            raise NotFoundError("history week not found")
 
     # ---------------------------------------------------------------------- rules
 

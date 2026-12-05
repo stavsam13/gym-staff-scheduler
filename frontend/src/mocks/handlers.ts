@@ -27,11 +27,11 @@ import { apiHref } from '../config'
 import { shortDate } from '../lib/format'
 import { clampToYear, countLeaveDays, overlapping } from '../lib/leave'
 import { nameKey } from '../lib/quickAdd'
-import { mondaysOf, planningDates } from '../lib/roster'
+import { mondaysOf, planningDates, weekDates } from '../lib/roster'
 import { newId, type MockDb } from './db'
 import { fakeCheck } from './fakeCheck'
 import { fakeCover } from './fakeCover'
-import { fakeSolve, planVersion } from './fakePlan'
+import { fakePublication, fakeSolve, planVersion, publicationCsv } from './fakePlan'
 
 const json = (body: unknown, status = 200) => HttpResponse.json(body as object, { status })
 const notFound = (what: string) => json({ message: `${what} not found` }, 404)
@@ -458,9 +458,33 @@ export function handlers(db: MockDb): HttpHandler[] {
 
     // ------------------------------------------------------- read-only for now
     http.get(url('/history'), () => json(db.history)),
+
+    // -------------------------------------------------------------- publications
     http.get(url('/publications'), ({ request }) => {
       const week = new URL(request.url).searchParams.get('weekStart')
       return json(week ? db.publications.filter((p) => p.weekStart === week) : db.publications)
+    }),
+    http.post(url('/plans/:month/v/:version/weeks/:monday/publish'), ({ params }) => {
+      const month = params.month as string
+      const monday = params.monday as string
+      const plan = db.plans[month]?.find((p) => p.version === Number(params.version))
+      if (!plan) return notFound(`version ${params.version} of ${month}`)
+      if (!mondaysOf(month).includes(monday))
+        return invalid(`${monday} is not a Monday of planning month ${month}`)
+      if (!plan.assignments.some((a) => a.date >= monday && a.date <= weekDates(monday)[5]))
+        return invalid(`the week of ${shortDate(monday)} has no shifts to publish`)
+      const pub = fakePublication(db, plan, monday)
+      db.publications.push(pub)
+      return json(pub, 201)
+    }),
+    http.get(url('/publications/:monday/v/:version/export.csv'), ({ params }) => {
+      const pub = db.publications.find(
+        (p) => p.weekStart === params.monday && p.version === Number(params.version),
+      )
+      if (!pub) return notFound('publication')
+      return new HttpResponse(publicationCsv(pub), {
+        headers: { 'Content-Type': 'text/csv; charset=utf-8' },
+      })
     }),
 
     // --------------------------------------------------------------------- plans

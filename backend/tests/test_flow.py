@@ -288,3 +288,25 @@ def test_change_requests_replan_the_week(staffed: Env) -> None:
     assert notes[1] == "Every change request is met.", notes
     changed = int(notes[0].split(": ")[1].split(" ")[0])
     assert 2 <= changed <= 12, notes  # stability: only what the requests need
+
+
+def test_publish_snapshot(staffed: Env) -> None:
+    """FR-27/28: the whole team is on the published roster, with leave and away days."""
+    c = staffed.client
+    team = c.get("/employees").json
+    away = {"type": "UNAVAILABLE_DATE", "employeeId": team[0]["id"], "params": {"away": True}}
+    assert c.post("/rules", {**away, "from": "2027-02-02"}).status == 201
+    c.post(f"/plans/{MONTH}/generate", {"weeks": ["2027-02-01"]})
+    assert run_queued_jobs(staffed)[0]["status"] == "succeeded"
+    # nothing to publish in a week that is not planned yet
+    empty = c.post(f"/plans/{MONTH}/v/1/weeks/2027-02-08/publish")
+    assert empty.status == 422
+    assert "no shifts to publish" in empty.json["message"]
+
+    pub = c.post(f"/plans/{MONTH}/v/1/weeks/2027-02-01/publish").json
+    assert list(pub["names"]) == [e["id"] for e in team if e["active"]]
+    assert pub["away"] == {team[0]["id"]: ["2027-02-02"]}
+    rows = list(csv.DictReader(io.StringIO(c.get("/publications/2027-02-01/v/1/export.csv").body)))
+    assert [r["employee"] for r in rows[::6]] == [e["name"] for e in team if e["active"]]
+    mine = {r["date"]: r["shift"] for r in rows if r["employee"] == team[0]["name"]}
+    assert mine["2027-02-02"] == "away"

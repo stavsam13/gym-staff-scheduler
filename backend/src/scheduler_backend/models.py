@@ -230,6 +230,8 @@ class Publication(Model):
     """Snapshot of names, so deleted employees can be anonymised (FR-3)."""
     leave: dict[str, list[dt.date]] = Field(default_factory=dict)
     """Employee id -> leave days in the week (for ΑΔΕΙΑ cells)."""
+    away: dict[str, list[dt.date]] = Field(default_factory=dict)
+    """Employee id -> away days in the week (for AWAY cells)."""
     changes_since_previous: list[AssignmentChange] = Field(default_factory=list)
 
 

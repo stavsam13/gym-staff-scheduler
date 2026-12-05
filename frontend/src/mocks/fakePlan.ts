@@ -8,12 +8,13 @@
  * and moves the ones a change request rules out (FR-22b). It knows nothing about fairness,
  * and of the limitations only the per-day ones requests use.
  */
-import type { Assignment, PlanVersion, Publication } from '../api/types.gen'
+import type { Assignment, AssignmentChange, PlanVersion, Publication } from '../api/types.gen'
 import { eachDay, weekdayOf } from '../lib/leave'
 import {
   addDays,
   cellOf,
   coverage,
+  isAway,
   mondayOf,
   mondaysOf,
   planningDates,
@@ -22,7 +23,7 @@ import {
 } from '../lib/roster'
 import { minutesOf, shiftHours } from '../lib/staffing'
 import { addMonths } from '../lib/leave'
-import { shortDate } from '../lib/format'
+import { shortDate, WEEKDAYS } from '../lib/format'
 import { breaksRule, requestDays, requestWhat, requestWhen, unmetDays } from '../lib/requests'
 import { isHard } from '../lib/rules'
 import type { MockDb } from './db'
@@ -323,19 +324,39 @@ export function planVersion(
 export const fakePlan = (db: MockDb, month: string, createdAt?: string): PlanVersion =>
   planVersion(db, month, fakeAssignments(db, month), 'generate', null, createdAt)
 
-/** Freeze one week of a version, like POST …/weeks/{monday}/publish. */
+/** Freeze one week of a version, like POST …/weeks/{monday}/publish (FR-27). */
 export function fakePublication(
   db: MockDb,
   plan: PlanVersion,
   monday: string,
-  version = 1,
+  version = (latestVersion(db, monday) ?? 0) + 1,
 ): Publication {
   const dates = weekDates(monday)
+  const assignments = plan.assignments.filter((a) => dates.includes(a.date))
+  const people = new Set([
+    ...db.employees.filter((e) => e.active !== false).map((e) => e.id),
+    ...assignments.map((a) => a.employeeId),
+  ])
   const leave: Record<string, string[]> = {}
   for (const lv of db.leave) {
     const days = eachDay(lv.start, lv.end).filter((d) => dates.includes(d))
-    if (days.length) leave[lv.employeeId] = [...(leave[lv.employeeId] ?? []), ...days]
+    if (days.length && db.employees.some((e) => e.id === lv.employeeId)) {
+      leave[lv.employeeId] = [...(leave[lv.employeeId] ?? []), ...days]
+      people.add(lv.employeeId)
+    }
   }
+  const away: Record<string, string[]> = {}
+  for (const id of people) {
+    const days = dates.filter((d) => isAway(db.rules, id, d))
+    if (days.length) away[id] = days
+  }
+  // in the order of the team list, like the roster grid
+  const names = Object.fromEntries(
+    db.employees.filter((e) => people.has(e.id)).map((e) => [e.id, e.name]),
+  )
+  const previous = db.publications
+    .filter((p) => p.weekStart === monday && p.version < version)
+    .sort((a, b) => b.version - a.version)[0]
   return {
     weekStart: monday,
     version,
@@ -343,9 +364,57 @@ export function fakePublication(
     planVersion: plan.version,
     publishedAt: new Date().toISOString(),
     dates,
-    assignments: plan.assignments.filter((a) => dates.includes(a.date)),
-    names: Object.fromEntries(db.employees.map((e) => [e.id, e.name])),
+    assignments,
+    names,
     leave,
-    changesSincePrevious: [],
+    away,
+    changesSincePrevious: previous ? changesBetween(previous.assignments, assignments, names) : [],
   }
+}
+
+const latestVersion = (db: MockDb, monday: string) =>
+  db.publications.filter((p) => p.weekStart === monday).at(-1)?.version
+
+/** Like the backend's ``changes_between``: who works differently, sorted by name. */
+export function changesBetween(
+  before: Assignment[],
+  after: Assignment[],
+  names: Record<string, string>,
+): AssignmentChange[] {
+  const label = (list: Assignment[]) =>
+    new Map(list.map((a) => [`${a.employeeId} ${a.date}`, `${a.start}-${a.end}`]))
+  const [old, now] = [label(before), label(after)]
+  return [...new Set([...old.keys(), ...now.keys()])]
+    .filter((k) => old.get(k) !== now.get(k))
+    .map((k) => {
+      const [employeeId, date] = k.split(' ')
+      return {
+        employeeId,
+        date,
+        name: names[employeeId] ?? 'Former trainer',
+        before: old.get(k) ?? null,
+        after: now.get(k) ?? null,
+      }
+    })
+    .sort((a, b) => a.name.localeCompare(b.name) || a.date.localeCompare(b.date))
+}
+
+/** Like the backend's CSV export: one row per person per day (FR-28). */
+export function publicationCsv(pub: Publication): string {
+  const rows = ['date,weekday,employee,shift,start,end']
+  for (const [id, name] of Object.entries(pub.names)) {
+    for (const d of pub.dates) {
+      const a = pub.assignments.find((x) => x.employeeId === id && x.date === d)
+      const status = a
+        ? `${a.start}-${a.end}`
+        : pub.leave?.[id]?.includes(d)
+          ? 'leave'
+          : pub.away?.[id]?.includes(d)
+            ? 'away'
+            : 'off'
+      const cells = [d, WEEKDAYS[weekdayOf(d)], name, status, a?.start ?? '', a?.end ?? '']
+      rows.push(cells.map((c) => (/[",]/.test(c) ? `"${c.replace(/"/g, '""')}"` : c)).join(','))
+    }
+  }
+  return rows.join('\n') + '\n'
 }

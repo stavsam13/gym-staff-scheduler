@@ -402,6 +402,9 @@ export interface PublicHoliday {
 }
 export interface Publication {
   assignments: Assignment[]
+  away?: {
+    [k: string]: string[]
+  }
   changesSincePrevious?: AssignmentChange[]
   dates: string[]
   leave?: {

@@ -114,6 +114,7 @@ class _Model:
         self._coverage()
         self._fairness()
         self._stability()
+        self._template()
         self.m.minimize(total(w * e for w, e in self.terms))
 
     def _fix_days(self) -> None:
@@ -343,6 +344,25 @@ class _Model:
                     self.penalise(self.w.stability_change, self.x[(emp, day, s)])
             elif (var := self.x.get((emp, day, Shift.of(previous)))) is not None:
                 self.penalise(self.w.stability_change, 1 - var)
+
+    def _template(self) -> None:
+        """Prefer repeating the template: same day off, same shift on the same weekday."""
+        ctx = self.ctx
+        if not ctx.inp.template:
+            return
+        weight = self.w.template_change
+        template = {(a.employee_id, a.date): Shift.of(a) for a in ctx.inp.template}
+        for (emp, day), shifts in self.options.items():
+            if (emp, day) in self.fixed or not shifts:
+                continue
+            works = [self.x[(emp, day, s)] for s in shifts]
+            wanted = template.get((emp, day))
+            if wanted is None:
+                self.penalise(weight, total(works))
+                continue
+            self.penalise(weight, 1 - total(works))
+            same = self.x.get((emp, day, wanted))
+            self.penalise(weight // 2, total(works) - (same if same is not None else 0))
 
     # --------------------------------------------------------------- solve
 

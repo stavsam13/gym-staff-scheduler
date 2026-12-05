@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import csv
+import datetime as dt
 import io
 import json
 from typing import Any, cast
@@ -172,3 +173,54 @@ def test_next_month_uses_history(staffed: Env) -> None:
     assert min(a["date"] for a in mar) == "2027-03-01"
     assert feb
     assert c.post("/plans/2027-03/v/1/validate").json["hard"] == []
+
+
+def test_week_by_week(staffed: Env) -> None:
+    """FR-22a: plan one week, then the next one starting from it."""
+    c = staffed.client
+    week = {"weeks": ["2027-02-03"]}
+    assert c.post(f"/plans/{MONTH}/generate", week).status == 422  # a Wednesday
+
+    c.post(f"/plans/{MONTH}/generate", {"weeks": ["2027-02-01"]})
+    [job] = run_queued_jobs(staffed)
+    assert job["status"] == "succeeded", job
+    v1 = c.get(f"/plans/{MONTH}/v/1").json
+    assert v1["assignments"]
+    assert all(a["date"] <= "2027-02-06" for a in v1["assignments"])
+    assert v1["weeks"] == ["2027-02-01"]
+    # weeks not planned yet raise no warnings and no shortfalls
+    assert all(v["date"] is None or v["date"] <= "2027-02-06" for v in v1["result"]["violations"])
+    assert all(s["date"] <= "2027-02-06" for s in v1["result"]["shortfalls"])
+
+    body = {"baseVersion": 1, "weeks": ["2027-02-08"], "followLastWeek": True}
+    c.post(f"/plans/{MONTH}/generate", body)
+    [job] = run_queued_jobs(staffed)
+    assert job["status"] == "succeeded", job
+    v2 = c.get(f"/plans/{MONTH}/v/2").json
+    assert v2["basedOn"] == 1
+    assert v2["followLastWeek"]
+    assert "Started from the week of 01/02" in v2["result"]["explanations"][1]
+
+    def week_of(plan: dict[str, Any], first: str, last: str) -> dict[tuple[str, int], str]:
+        return {
+            (a["employeeId"], dt.date.fromisoformat(a["date"]).weekday()): a["start"] + a["end"]
+            for a in plan["assignments"]
+            if first <= a["date"] <= last
+        }
+
+    first, second = week_of(v1, "2027-02-01", "2027-02-06"), week_of(v2, "2027-02-08", "2027-02-13")
+    assert week_of(v2, "2027-02-01", "2027-02-06") == first  # week 1 is kept
+    assert not week_of(v2, "2027-02-15", "2027-02-27")  # later weeks stay empty
+    same = sum(1 for k, label in second.items() if first.get(k) == label)
+    assert same >= len(second) * 0.8, (same, len(second))
+
+
+def test_copy_into_a_month_with_no_plan(staffed: Env) -> None:
+    c = staffed.client
+    shift = {"employeeId": "e1", "date": "2027-02-01", "start": "07:00", "end": "15:00"}
+    assert c.put(f"/plans/{MONTH}/v/1", {"assignments": [shift]}).status == 404
+    saved = c.put(f"/plans/{MONTH}/v/0", {"assignments": [shift]})
+    assert saved.status == 201, saved.json
+    assert saved.json["version"] == 1
+    assert saved.json["basedOn"] is None
+    assert c.put(f"/plans/{MONTH}/v/0", {"assignments": [shift]}).status == 409

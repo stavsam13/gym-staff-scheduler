@@ -276,6 +276,9 @@ class Weights(Model):
     saturday_spread: int = 200
     family_balance: int = 20
     stability_change: int = 100
+    template_change: int = 60
+    """Per day that does not repeat ``template`` (for example last week's shifts);
+    half of it when the person works that day but on another shift."""
     surplus_off_peak: int = 1
 
 
@@ -362,6 +365,9 @@ class SolverInput(Model):
     """Re-plan from this date: earlier days keep ``previous`` exactly."""
     frozen_dates: list[dt.date] = Field(default_factory=list)
     """Further days that keep ``previous`` exactly (for example published weeks)."""
+    template: list[Assignment] = Field(default_factory=list)
+    """Shifts to repeat where the rules allow: normally last week's, moved onto the same
+    weekday of each planning week. A day with no entry here is a day off to repeat."""
 
     @field_validator("dates")
     @classmethod
@@ -379,7 +385,7 @@ class SolverInput(Model):
         refs += [
             str(r.params["otherEmployeeId"]) for r in self.rules if "otherEmployeeId" in r.params
         ]
-        refs += [a.employee_id for a in [*self.history, *self.previous]]
+        refs += [a.employee_id for a in [*self.history, *self.previous, *self.template]]
         unknown = sorted(set(refs) - known)
         if unknown:
             raise ValueError(f"unknown employee ids: {', '.join(unknown)}")
@@ -393,6 +399,11 @@ class SolverInput(Model):
             if (a.employee_id, a.date) in seen:
                 raise ValueError(f"two previous assignments for {a.employee_id} on {a.date}")
             seen.add((a.employee_id, a.date))
+        template_keys = [(a.employee_id, a.date) for a in self.template]
+        if len(template_keys) != len(set(template_keys)):
+            raise ValueError("two template assignments for one person on one day")
+        if any(a.date not in self.dates for a in self.template):
+            raise ValueError("template assignments must fall on planning dates")
         if self.history and min(a.date for a in self.history) < (self.history_from or dt.date.min):
             raise ValueError("history contains assignments before history_from")
         if any(a.date >= self.dates[0] for a in self.history):

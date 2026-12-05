@@ -123,6 +123,10 @@ class PlanVersion(Model):
     dates: list[dt.date]
     assignments: list[Assignment]
     result: PlanResult = Field(default_factory=PlanResult)
+    weeks: list[dt.date] | None = None
+    """Mondays of the weeks a generate job planned, when it planned only some weeks."""
+    follow_last_week: bool = False
+    """The job started from the week before (same shift on the same weekday)."""
 
 
 class PlanVersionInfo(Model):
@@ -146,6 +150,11 @@ class PlanEdit(Model):
 
 class GenerateRequest(Model):
     base_version: int | None = None
+    weeks: list[dt.date] | None = Field(default=None, min_length=1)
+    """Plan only these weeks (Mondays) and keep the rest of ``base_version``;
+    ``None`` plans the whole month."""
+    follow_last_week: bool = False
+    """Prefer the week before's shifts: same shift on the same weekday (FR-22a)."""
 
 
 class ReplanRequest(Model):
@@ -231,6 +240,8 @@ class Job(Model):
     status: JobStatus = "queued"
     base_version: int | None = None
     from_date: dt.date | None = None
+    weeks: list[dt.date] | None = None
+    follow_last_week: bool = False
     created_at: dt.datetime
     updated_at: dt.datetime
     plan_version: int | None = None

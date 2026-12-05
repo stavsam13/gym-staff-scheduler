@@ -428,6 +428,26 @@
             }
           ],
           "default": null
+        },
+        "followLastWeek": {
+          "default": false,
+          "type": "boolean"
+        },
+        "weeks": {
+          "anyOf": [
+            {
+              "items": {
+                "format": "date",
+                "type": "string"
+              },
+              "minItems": 1,
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
         }
       },
       "title": "GenerateRequest",
@@ -803,6 +823,10 @@
           ],
           "default": null
         },
+        "followLastWeek": {
+          "default": false,
+          "type": "boolean"
+        },
         "fromDate": {
           "anyOf": [
             {
@@ -852,6 +876,21 @@
         "updatedAt": {
           "format": "date-time",
           "type": "string"
+        },
+        "weeks": {
+          "anyOf": [
+            {
+              "items": {
+                "format": "date",
+                "type": "string"
+              },
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
         }
       },
       "required": [
@@ -1227,6 +1266,10 @@
           },
           "type": "array"
         },
+        "followLastWeek": {
+          "default": false,
+          "type": "boolean"
+        },
         "month": {
           "type": "string"
         },
@@ -1243,6 +1286,21 @@
         },
         "version": {
           "type": "integer"
+        },
+        "weeks": {
+          "anyOf": [
+            {
+              "items": {
+                "format": "date",
+                "type": "string"
+              },
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
         }
       },
       "required": [
@@ -1881,6 +1939,10 @@
         },
         "surplusOffPeak": {
           "default": 1,
+          "type": "integer"
+        },
+        "templateChange": {
+          "default": 60,
           "type": "integer"
         }
       },

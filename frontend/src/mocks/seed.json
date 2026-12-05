@@ -1053,7 +1053,8 @@
       "shortNormal": 3000,
       "shortPeak": 6000,
       "stabilityChange": 100,
-      "surplusOffPeak": 1
+      "surplusOffPeak": 1,
+      "templateChange": 60
     }
   },
   "shiftTypes": [

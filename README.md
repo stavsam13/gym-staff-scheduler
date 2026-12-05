@@ -22,7 +22,7 @@ It's a real tool for one gym manager, and a portfolio project for serverless AWS
 ## Prerequisites
 
 - [uv](https://docs.astral.sh/uv/) ≥ 0.5. It installs Python 3.12 for you.
-- Node.js 22 and [pnpm](https://pnpm.io/) 10
+- Node.js 22.22 or newer (or 24.15+) and [pnpm](https://pnpm.io/) 10 or newer
 - To deploy: an AWS account, the AWS CLI and Docker (see [`infra/README.md`](infra/README.md))
 
 ## Setup

@@ -141,3 +141,39 @@ def test_unknown_route_and_bad_input(env: Env) -> None:
     assert c.get("/plans/2027-02/v/abc").status == 422
     assert c.get("/jobs/missing").status == 404
     assert c.call("POST", "/employees", None).status == 422
+
+
+def test_leave_edit_overlap_and_all_balances(env: Env) -> None:
+    c = env.client
+    ada = c.post(
+        "/employees", {"name": "Ada", "contractHours": 8, "leaveAllowance": {"2027": 10}}
+    ).json["id"]
+    bo = c.post("/employees", {"name": "Bo", "contractHours": 6}).json["id"]
+    first = c.post("/leave", {"employeeId": ada, "start": "2027-02-01", "end": "2027-02-05"})
+    assert first.json["warnings"] == []
+    second = c.post(
+        "/leave",
+        {"employeeId": ada, "start": "2027-02-04", "end": "2027-02-04", "type": "sick"},
+    )
+    assert second.json["warnings"] == ["Overlaps other annual leave, 01/02 to 05/02/2027"]
+
+    # moving leave to another trainer and date re-keys it
+    leave_id = second.json["leave"]["id"]
+    moved = c.put(
+        f"/leave/{leave_id}",
+        {"employeeId": bo, "start": "2027-03-01", "end": "2027-03-02", "type": "other"},
+    )
+    assert moved.status == 200
+    assert moved.json["warnings"] == []
+    assert moved.json["leave"]["id"] == leave_id
+    assert [lv["employeeId"] for lv in c.get("/leave").json].count(bo) == 1
+    assert len(c.get("/leave").json) == 2
+    missing = {"employeeId": bo, "start": "2027-03-01", "end": "2027-03-01"}
+    assert c.put("/leave/nope", missing).status == 404
+
+    balances = {b["employeeId"]: b for b in c.get("/leave/balances?year=2027").json}
+    assert balances[ada]["used"] == 5.0
+    assert balances[ada]["remaining"] == 5.0
+    assert balances[bo]["byType"] == {"annual": 0.0, "sick": 0.0, "other": 2.0}
+    assert balances[bo]["allowance"] is None
+    assert c.get("/leave/balances?year=nope").status == 422

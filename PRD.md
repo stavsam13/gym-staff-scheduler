@@ -156,7 +156,7 @@ Each rule has a type, parameters, an optional date range, and a **Hard / Prefere
 - FR-11: The manager records leave: employee, date range, type (`annual`, `sick`, `other`), and an optional internal note. In v1 he enters it himself when staff ask.
 - FR-12: Leave is a hard block for generation.
 - FR-13: **Leave balance:** used, allowance and remaining per year, per employee. Only `annual` counts against the allowance. Only working days count, using the **counting basis** setting (default 5-day, so Saturday is not counted; the 6-day option counts Mon–Sat). Public holidays inside a leave period are not counted as leave days. There's no automatic carry-over between years: the manager can set a starting balance.
-- FR-14: Saving leave that would go over the allowance shows a warning but is not blocked.
+- FR-14: Saving leave that would go over the allowance, or that overlaps the same person's other leave, shows a warning but is not blocked. The form shows the working days the leave costs and what will be left before saving.
 - FR-15: **Leave view:** a year or month calendar of who is off, plus a balance table. The month planner shows a small balance badge next to each name.
 
 ### 6.5 Plan generation
@@ -335,7 +335,8 @@ GET/POST           /shift-types             GET/PUT/DELETE /shift-types/{id}
 GET/PUT            /staffing-curve          (all weekdays)
 GET/POST           /overrides               DELETE         /overrides/{id}
 GET/POST           /rules                   GET/PUT/DELETE /rules/{id}
-GET/POST           /leave                   DELETE         /leave/{id}
+GET/POST           /leave                   PUT/DELETE     /leave/{id}
+GET                /leave/balances?year=YYYY   (every employee's balance, for the Leave page)
 POST               /plans/{month}/generate         body: { baseVersion? }        → { jobId }
 POST               /plans/{month}/replan           body: { baseVersion, fromDate } → { jobId }
 GET                /jobs/{jobId}                   → { status, planRef?, error? }

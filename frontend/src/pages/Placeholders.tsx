@@ -50,15 +50,6 @@ export const WeekPage = () => (
   />
 )
 
-export const LeavePage = () => (
-  <Placeholder
-    title="Leave"
-    description="ΑΔΕΙΑ and sick days."
-    job="3e"
-    items={['Calendar of who is off', 'Add leave from the phone', 'Balances per trainer and year']}
-  />
-)
-
 export const SetupPage = () => (
   <Placeholder
     title="Setup"

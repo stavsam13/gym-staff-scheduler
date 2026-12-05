@@ -8,6 +8,7 @@ import type {
   Employee,
   EmployeeQuickAdd,
   LeaveBalance,
+  LeaveRecord,
   OverrideRecord,
   Rule,
   Settings,
@@ -16,6 +17,8 @@ import type {
   StaffingCurve,
 } from '../api/types.gen'
 import { apiHref } from '../config'
+import { shortDate } from '../lib/format'
+import { clampToYear, countLeaveDays, overlapping } from '../lib/leave'
 import { nameKey } from '../lib/quickAdd'
 import { newId, type MockDb } from './db'
 
@@ -102,8 +105,6 @@ function checkRule(db: MockDb, r: Omit<Rule, 'id'>) {
   return null
 }
 
-const DAY_MS = 86_400_000
-
 /** FR-13 like the backend: working days by type, public holidays not counted. */
 function leaveBalance(db: MockDb, employee: Employee, year: number): LeaveBalance {
   const basis = db.settings.leaveCountingBasis ?? 5
@@ -111,15 +112,12 @@ function leaveBalance(db: MockDb, employee: Employee, year: number): LeaveBalanc
   const byType: Record<string, number> = { annual: 0, sick: 0, other: 0 }
   let holidaysSkipped = 0
   for (const lv of db.leave.filter((l) => l.employeeId === employee.id)) {
-    const first = Math.max(Date.parse(lv.start), Date.UTC(year, 0, 1))
-    const last = Math.min(Date.parse(lv.end), Date.UTC(year, 11, 31))
-    for (let t = first; t <= last; t += DAY_MS) {
-      const day = new Date(t)
-      if ((day.getUTCDay() + 6) % 7 >= basis) continue
-      if (holidays.has(day.toISOString().slice(0, 10))) {
-        if ((lv.type ?? 'annual') === 'annual') holidaysSkipped += 1
-      } else byType[lv.type ?? 'annual'] += 1
-    }
+    const part = clampToYear(lv, year)
+    if (!part) continue
+    const count = countLeaveDays(part.start, part.end, basis, holidays)
+    const type = lv.type ?? 'annual'
+    byType[type] += count.days
+    if (type === 'annual') holidaysSkipped += count.holidays
   }
   const allowance = employee.leaveAllowance?.[String(year)] ?? null
   return {
@@ -132,6 +130,33 @@ function leaveBalance(db: MockDb, employee: Employee, year: number): LeaveBalanc
     countingBasis: basis,
     holidaysSkipped,
   }
+}
+
+const DATE = /^\d{4}-\d{2}-\d{2}$/
+
+/** Mirrors the backend's LeaveRecord validation. */
+function checkLeave(db: MockDb, lv: Omit<LeaveRecord, 'id'>) {
+  if (!DATE.test(lv.start ?? '')) return invalidBody(['start'], 'Input should be a valid date')
+  if (!DATE.test(lv.end ?? '')) return invalidBody(['end'], 'Input should be a valid date')
+  if (lv.end < lv.start) return invalidBody([], 'Value error, end is before start')
+  if ((lv.note ?? '').length > 500) return invalidBody(['note'], 'at most 500 characters')
+  if (!db.employees.some((e) => e.id === lv.employeeId)) return notFound('employee')
+  return null
+}
+
+/** The backend's warnings after saving leave (FR-14): it is saved either way. */
+function leaveWarnings(db: MockDb, lv: LeaveRecord): string[] {
+  const warnings = overlapping(lv, db.leave).map(
+    (o) => `Overlaps other ${o.type ?? 'annual'} leave, ${shortDate(o.start)} to ${shortDate(o.end)}/${o.end.slice(0, 4)}`,
+  )
+  if ((lv.type ?? 'annual') !== 'annual') return warnings
+  const employee = db.employees.find((e) => e.id === lv.employeeId)!
+  for (let year = Number(lv.start.slice(0, 4)); year <= Number(lv.end.slice(0, 4)); year++) {
+    const b = leaveBalance(db, employee, year)
+    if (b.remaining !== null && b.remaining < 0)
+      warnings.push(`${year}: ${b.used} annual-leave days used, ${-b.remaining} over the allowance of ${b.allowance}`)
+  }
+  return warnings
 }
 
 export function handlers(db: MockDb): HttpHandler[] {
@@ -304,8 +329,49 @@ export function handlers(db: MockDb): HttpHandler[] {
       return db.rules.length < before ? new HttpResponse(null, { status: 204 }) : notFound('rule')
     }),
 
+    // -------------------------------------------------------------------- leave
+    http.get(url('/leave'), ({ request }) => {
+      const params = new URL(request.url).searchParams
+      const employeeId = params.get('employeeId')
+      const year = params.get('year')
+      return json(
+        db.leave.filter(
+          (l) =>
+            (!employeeId || l.employeeId === employeeId) &&
+            (!year || (l.start.slice(0, 4) <= year && year <= l.end.slice(0, 4))),
+        ),
+      )
+    }),
+    http.get(url('/leave/balances'), ({ request }) => {
+      const year = Number(new URL(request.url).searchParams.get('year') ?? new Date().getFullYear())
+      if (!Number.isInteger(year)) return invalid('year must be a whole number')
+      return json(db.employees.map((e) => leaveBalance(db, e, year)))
+    }),
+    http.post(url('/leave'), async ({ request }) => {
+      const body = (await request.json()) as Omit<LeaveRecord, 'id'>
+      const problem = checkLeave(db, body)
+      if (problem) return problem
+      const leave: LeaveRecord = { type: 'annual', note: '', ...body, id: newId() }
+      db.leave.push(leave)
+      return json({ leave, warnings: leaveWarnings(db, leave) }, 201)
+    }),
+    http.put(url('/leave/:id'), async ({ params, request }) => {
+      const index = db.leave.findIndex((l) => l.id === params.id)
+      if (index < 0) return notFound('leave')
+      const body = (await request.json()) as LeaveRecord
+      const problem = checkLeave(db, body)
+      if (problem) return problem
+      const leave: LeaveRecord = { type: 'annual', note: '', ...body, id: String(params.id) }
+      db.leave[index] = leave
+      return json({ leave, warnings: leaveWarnings(db, leave) })
+    }),
+    http.delete(url('/leave/:id'), ({ params }) => {
+      const before = db.leave.length
+      db.leave = db.leave.filter((l) => l.id !== params.id)
+      return db.leave.length < before ? new HttpResponse(null, { status: 204 }) : notFound('leave')
+    }),
+
     // ------------------------------------------------------- read-only for now
-    http.get(url('/leave'), () => json(db.leave)),
     http.get(url('/history'), () => json(db.history)),
     http.get(url('/publications'), () => json(db.publications)),
     http.get(url('/plans/:month'), ({ params }) =>

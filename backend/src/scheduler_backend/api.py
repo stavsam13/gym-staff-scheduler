@@ -429,20 +429,29 @@ def list_leave() -> Response[str]:
     return ok(leave)
 
 
+@app.get("/leave/balances")
+def list_leave_balances() -> Response[str]:
+    year = int_arg(query("year") or str(dt.date.today().year), "year")
+    return ok(planning.leave_balances(repo(), year))
+
+
 @app.post("/leave")
 def create_leave() -> Response[str]:
     leave = parse(LeaveRecord, id=new_id())
     repo().get_employee(leave.employee_id)
     repo().put_leave(leave)
-    warnings = []
-    for year in range(leave.start.year, leave.end.year + 1):
-        balance = planning.leave_balance(repo(), leave.employee_id, year)
-        if balance.remaining is not None and balance.remaining < 0:
-            warnings.append(
-                f"{year}: {balance.used:g} annual-leave days used, "
-                f"{-balance.remaining:g} over the allowance of {balance.allowance:g}"
-            )
-    return ok({"leave": leave, "warnings": warnings}, 201)  # FR-14: warn, never block
+    # FR-14: warn, never block
+    return ok({"leave": leave, "warnings": planning.leave_warnings(repo(), leave)}, 201)
+
+
+@app.put("/leave/<leave_id>")
+def put_leave(leave_id: str) -> Response[str]:
+    old = repo().get_leave(leave_id)
+    leave = parse(LeaveRecord, id=leave_id)
+    repo().get_employee(leave.employee_id)
+    repo().delete_leave(old.id)  # the key holds the employee and start date
+    repo().put_leave(leave)
+    return ok({"leave": leave, "warnings": planning.leave_warnings(repo(), leave)})
 
 
 @app.delete("/leave/<leave_id>")

@@ -35,6 +35,9 @@ import type {
 /** A new record: the server assigns the id. */
 export type New<T extends { id: string }> = Omit<T, 'id'>
 
+/** Leave is always saved; the warnings say what to double-check (FR-14). */
+export type LeaveSaved = { leave: LeaveRecord; warnings: string[] }
+
 const enc = encodeURIComponent
 
 export const api = {
@@ -84,8 +87,9 @@ export const api = {
       const query = qs.toString()
       return request<LeaveRecord[]>('GET', `/leave${query ? `?${query}` : ''}`)
     },
-    create: (body: New<LeaveRecord>) =>
-      request<{ leave: LeaveRecord; warnings: string[] }>('POST', '/leave', { body }),
+    create: (body: New<LeaveRecord>) => request<LeaveSaved>('POST', '/leave', { body }),
+    put: (body: LeaveRecord) => request<LeaveSaved>('PUT', `/leave/${enc(body.id)}`, { body }),
+    balances: (year: number) => request<LeaveBalance[]>('GET', `/leave/balances?year=${year}`),
     remove: (id: string) => request<void>('DELETE', `/leave/${enc(id)}`),
   },
   plans: {

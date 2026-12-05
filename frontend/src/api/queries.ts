@@ -33,6 +33,12 @@ export const useHolidays = (year: number) =>
     queryFn: () => api.holidays.list(year),
     staleTime: Infinity,
   })
+export const useLeave = () => useQuery({ queryKey: keys.leave, queryFn: () => api.leave.list() })
+export const useLeaveBalances = (year: number) =>
+  useQuery({
+    queryKey: [...keys.leaveBalance, 'all', year],
+    queryFn: () => api.leave.balances(year),
+  })
 export const useLeaveBalance = (employeeId: string, year: number) =>
   useQuery({
     queryKey: [...keys.leaveBalance, employeeId, year],

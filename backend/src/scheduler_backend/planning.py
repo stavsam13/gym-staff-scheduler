@@ -23,6 +23,7 @@ from scheduler_solver.schema import (
 )
 from scheduler_solver.schema import Employee as SolverEmployee
 
+from scheduler_backend.holidays import holiday_dates
 from scheduler_backend.models import (
     ANONYMOUS_NAME,
     AssignmentChange,
@@ -349,16 +350,24 @@ def publication_csv(pub: Publication) -> str:
 
 
 def leave_balance(repo: Repository, employee_id: str, year: int) -> LeaveBalance:
-    """Working days of leave in ``year`` by type; only annual leave uses the allowance (FR-13)."""
+    """Working days of leave in ``year`` by type; only annual leave uses the allowance (FR-13).
+
+    Public holidays inside a leave period are not leave days.
+    """
     employee = repo.get_employee(employee_id)
     basis = repo.get_settings().leave_counting_basis
     by_type = {t.value: 0.0 for t in LeaveType}
     start, end = dt.date(year, 1, 1), dt.date(year, 12, 31)
+    holidays = holiday_dates(start, end)
+    skipped = 0
     for lv in repo.list_leave(employee_id):
         day = max(lv.start, start)
         while day <= min(lv.end, end):
             if day.weekday() < basis:
-                by_type[lv.type.value] += 1
+                if day in holidays:
+                    skipped += lv.type is LeaveType.ANNUAL
+                else:
+                    by_type[lv.type.value] += 1
             day += ONE_DAY
     allowance = employee.leave_allowance.get(year)
     used = by_type[LeaveType.ANNUAL.value]
@@ -370,6 +379,7 @@ def leave_balance(repo: Repository, employee_id: str, year: int) -> LeaveBalance
         remaining=None if allowance is None else allowance - used,
         by_type=by_type,
         counting_basis=basis,
+        holidays_skipped=skipped,
     )
 
 

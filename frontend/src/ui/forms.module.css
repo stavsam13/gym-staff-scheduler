@@ -255,3 +255,9 @@ input[type='time'].input::-webkit-calendar-picker-indicator {
   padding: 0;
   border: 0;
 }
+
+.textarea {
+  min-height: 88px;
+  padding-top: var(--space-2);
+  resize: vertical;
+}

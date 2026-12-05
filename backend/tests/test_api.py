@@ -25,14 +25,19 @@ def test_employee_crud_and_bulk(env: Env) -> None:
 
     bulk = c.post(
         "/employees/bulk",
-        [{"name": "Bo", "contractHours": 7}, {"name": " ada ", "contractHours": 8}],
+        [
+            {"name": "Bo", "contractHours": 7},
+            {"name": " ada ", "contractHours": 8},
+            {"name": "Μαρία", "contractHours": 6},
+            {"name": "ΜΑΡΙΑ", "contractHours": 6},
+        ],
     )
     assert bulk.status == 201
-    assert [e["name"] for e in bulk.json] == ["Bo"]  # Ada matched, not duplicated
+    assert [e["name"] for e in bulk.json] == ["Bo", "Μαρία"]  # no case or accent duplicates
 
     emp["leaveAllowance"] = {"2027": 20}
     assert c.put(f"/employees/{emp['id']}", emp).json["leaveAllowance"] == {"2027": 20}
-    assert len(c.get("/employees").json) == 2
+    assert len(c.get("/employees").json) == 3
     assert c.delete(f"/employees/{emp['id']}").status == 204
     assert c.get(f"/employees/{emp['id']}").status == 404
     assert c.post("/employees", {"name": "", "contractHours": 8}).status == 422
@@ -87,6 +92,7 @@ def test_leave_warns_over_allowance_but_saves(env: Env) -> None:
         "remaining": -2.0,
         "byType": {"annual": 5.0, "sick": 1.0, "other": 0.0},
         "countingBasis": 5,
+        "holidaysSkipped": 0,
     }
     settings = c.get("/settings").json
     c.put("/settings", {**settings, "leaveCountingBasis": 6})

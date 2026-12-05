@@ -50,19 +50,6 @@ export const WeekPage = () => (
   />
 )
 
-export const EmployeesPage = () => (
-  <Placeholder
-    title="Employees"
-    description="Your trainers and their limitations."
-    job="3d"
-    items={[
-      'Add, edit and remove trainers; quick-add many at once',
-      'Limitations tab: mornings only, never Saturday, not with…',
-      'Annual-leave allowance',
-    ]}
-  />
-)
-
 export const LeavePage = () => (
   <Placeholder
     title="Leave"

@@ -4,8 +4,9 @@ import { NotFound, RouteError } from './pages/Errors'
 import { Overview } from './pages/Overview'
 import { SettingsPage } from './pages/SettingsPage'
 import { ShiftsPage } from './pages/shifts/ShiftsPage'
+import { EmployeePage } from './pages/employees/EmployeePage'
+import { EmployeesPage } from './pages/employees/EmployeesPage'
 import {
-  EmployeesPage,
   LeavePage,
   MonthPage,
   SetupPage,
@@ -21,6 +22,7 @@ export const routes: RouteObject[] = [
       { path: 'month', element: <MonthPage /> },
       { path: 'week', element: <WeekPage /> },
       { path: 'employees', element: <EmployeesPage /> },
+      { path: 'employees/:id', element: <EmployeePage /> },
       { path: 'leave', element: <LeavePage /> },
       { path: 'shifts', element: <ShiftsPage /> },
       { path: 'settings', element: <SettingsPage /> },

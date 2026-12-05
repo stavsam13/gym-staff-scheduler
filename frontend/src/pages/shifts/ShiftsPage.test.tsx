@@ -1,6 +1,6 @@
 import { screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import { createDb } from '../../mocks/db'
 import { renderApp } from '../../test/render'
 import { withDb } from '../../test/server'
@@ -146,5 +146,45 @@ describe('Special days', () => {
     await screen.findByText('Thursday 24/12/2099')
     expect(screen.queryByText('Friday 25/12/2099')).toBeNull()
     expect(db.overrides).toHaveLength(1)
+  })
+
+  describe('public holidays', () => {
+    // Only the clock is faked, so user events and requests still run normally.
+    const at = (iso: string) => vi.useFakeTimers({ toFake: ['Date'], now: new Date(`${iso}T09:00:00`) })
+    afterEach(() => vi.useRealTimers())
+
+    it('lists the next Greek public holidays and marks one closed', async () => {
+      at('2026-12-05')
+      const db = withDb(createDb())
+      const user = userEvent.setup()
+      renderApp('/shifts?tab=special')
+      const holidays = await screen.findByRole('region', { name: 'Public holidays' })
+      expect(await within(holidays).findByText('Friday 25/12/2026')).toBeDefined()
+      expect(within(holidays).getByText('· Καθαρά Δευτέρα')).toBeDefined() // 15/03/2027
+      expect(within(holidays).queryByText('Easter Monday')).toBeNull() // not in the first six
+      await user.click(within(holidays).getByRole('button', { name: 'Show 7 more' }))
+      expect(within(holidays).getByText('Easter Monday')).toBeDefined()
+      const easter = within(holidays).getByText('Easter Sunday').closest('li')!
+      expect(within(easter).getByText('Closed anyway')).toBeDefined()
+      expect(within(holidays).getByText(/May 1 falls in Holy Week/)).toBeDefined()
+
+      await user.click(within(holidays).getByRole('button', { name: 'Closed on Christmas Day' }))
+      const coming = await screen.findByRole('region', { name: 'Coming up' })
+      expect(within(coming).getByText('Christmas Day')).toBeDefined()
+      expect(db.overrides).toEqual([{ id: expect.any(String), date: '2026-12-25', closed: true }])
+    })
+
+    it('opens the form for different hours on a holiday', async () => {
+      at('2027-05-10')
+      withDb(createDb())
+      const user = userEvent.setup()
+      renderApp('/shifts?tab=special')
+      const holidays = await screen.findByRole('region', { name: 'Public holidays' })
+      await user.click(await within(holidays).findByRole('button', { name: 'Different hours on Whit Monday' }))
+      const form = screen.getByRole('form', { name: 'New special day' })
+      expect((within(form).getByLabelText('The gym is') as HTMLSelectElement).value).toBe('hours')
+      expect((within(form).getByLabelText('Date') as HTMLInputElement).value).toBe('2027-06-21')
+      expect(within(form).getByText('Whit Monday')).toBeDefined()
+    })
   })
 })

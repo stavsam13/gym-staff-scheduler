@@ -1,7 +1,8 @@
 /**
  * In-memory data behind the mock API. It starts like a freshly seeded backend with the
  * 15 fake trainers (seed.json is generated from the backend, see `make api-types`).
- * Nothing is saved: a page reload starts over.
+ * Nothing is saved: a page reload starts over. Public holidays come from the backend's
+ * calculation for a fixed range of years.
  */
 import type {
   Employee,
@@ -9,6 +10,7 @@ import type {
   LeaveRecord,
   OverrideRecord,
   Publication,
+  PublicHoliday,
   Rule,
   Settings,
   ShiftType,
@@ -26,6 +28,7 @@ export interface MockDb {
   leave: LeaveRecord[]
   history: HistoryWeek[]
   publications: Publication[]
+  holidays: Record<string, PublicHoliday[]>
 }
 
 export function createDb(options: { withStaff?: boolean } = {}): MockDb {

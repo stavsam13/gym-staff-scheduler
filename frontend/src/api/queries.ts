@@ -12,6 +12,8 @@ export const keys = {
   rules: ['rules'] as const,
   leave: ['leave'] as const,
   history: ['history'] as const,
+  holidays: (year: number) => ['holidays', year] as const,
+  leaveBalance: ['leave-balance'] as const,
 }
 
 export const useSettings = () => useQuery({ queryKey: keys.settings, queryFn: api.settings.get })
@@ -23,6 +25,19 @@ export const useOverrides = () =>
   useQuery({ queryKey: keys.overrides, queryFn: api.overrides.list })
 export const useEmployees = () =>
   useQuery({ queryKey: keys.employees, queryFn: api.employees.list })
+export const useRules = () => useQuery({ queryKey: keys.rules, queryFn: api.rules.list })
+/** Holidays never change for a year, so they are fetched once. */
+export const useHolidays = (year: number) =>
+  useQuery({
+    queryKey: keys.holidays(year),
+    queryFn: () => api.holidays.list(year),
+    staleTime: Infinity,
+  })
+export const useLeaveBalance = (employeeId: string, year: number) =>
+  useQuery({
+    queryKey: [...keys.leaveBalance, employeeId, year],
+    queryFn: () => api.employees.leaveBalance(employeeId, year),
+  })
 
 /** A mutation that refreshes the given queries when it succeeds. */
 export function useSave<TArgs, TResult>(

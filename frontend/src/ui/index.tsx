@@ -112,6 +112,21 @@ export function ComingSoon({ job, children }: { job: string; children: ReactNode
   )
 }
 
+/** A small label next to a name: "Senior", "Inactive", "Hard"… */
+export function Badge({
+  tone = 'neutral',
+  children,
+}: {
+  tone?: 'neutral' | 'accent' | 'danger'
+  children: ReactNode
+}) {
+  return (
+    <span className={[s.badge, tone !== 'neutral' && s[`badge-${tone}`]].filter(Boolean).join(' ')}>
+      {children}
+    </span>
+  )
+}
+
 export function BulletList({ items }: { items: ReactNode[] }) {
   return (
     <ul className={s.list}>

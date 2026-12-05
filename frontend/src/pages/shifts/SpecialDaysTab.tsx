@@ -1,7 +1,14 @@
 import { useState } from 'react'
 import { api } from '../../api/endpoints'
-import { errorMessage, keys, useOverrides, useSave } from '../../api/queries'
-import type { OverrideRecord, Priority } from '../../api/types.gen'
+import {
+  errorMessage,
+  keys,
+  useHolidays,
+  useOverrides,
+  useSave,
+  useStaffingCurve,
+} from '../../api/queries'
+import type { OverrideRecord, Priority, PublicHoliday } from '../../api/types.gen'
 import { hour, isoDate, longDate } from '../../lib/format'
 import { openRange } from '../../lib/staffing'
 import { Button, Notice, QueryState } from '../../ui'
@@ -9,11 +16,23 @@ import { FormActions, FormRow, SelectField, StepperField, TextField } from '../.
 import s from './shifts.module.css'
 
 /** Holidays and special days (FR-7): closed, or different hours and minimum. */
+type Draft = { date: string; kind: Kind }
+type Kind = 'closed' | 'hours'
+
+const localDate = (iso: string) => {
+  const [y, m, d] = iso.split('-').map(Number)
+  return new Date(y, m - 1, d)
+}
+
 export function SpecialDaysTab({ today: fixedToday }: { today?: string }) {
   const [today] = useState(() => fixedToday ?? isoDate(new Date()))
   const overrides = useOverrides()
-  const [adding, setAdding] = useState(false)
+  const [draft, setDraft] = useState<Draft | null>(null)
+  const thisYear = Number(today.slice(0, 4))
+  const holidays = [...(useHolidays(thisYear).data ?? []), ...(useHolidays(thisYear + 1).data ?? [])]
   if (!overrides.data) return <QueryState isPending={!overrides.error} error={overrides.error} />
+  const holidayOn = new Map(holidays.map((h) => [h.date, h]))
+  const adding = draft !== null
 
   const sorted = [...overrides.data].sort((a, b) => a.date.localeCompare(b.date))
   const upcoming = sorted.filter((o) => o.date >= today)
@@ -26,18 +45,31 @@ export function SpecialDaysTab({ today: fixedToday }: { today?: string }) {
           Days that differ from the normal week: public holidays, a shorter Christmas Eve, an
           event that needs more people.
         </p>
-        {!adding && <Button onClick={() => setAdding(true)}>Add special day</Button>}
+        {!adding && (
+          <Button onClick={() => setDraft({ date: today, kind: 'closed' })}>Add special day</Button>
+        )}
       </div>
       {adding && (
         <ul className={`${s.rows} ${s.newEditor}`}>
           <li className={s.editor}>
-            <SpecialDayForm today={today} onDone={() => setAdding(false)} />
+            <SpecialDayForm
+              key={`${draft.date}-${draft.kind}`}
+              initial={draft}
+              holiday={holidayOn.get(draft.date)}
+              onDone={() => setDraft(null)}
+            />
           </li>
         </ul>
       )}
       {upcoming.length === 0 && !adding && <p className={s.dim}>No special days coming up.</p>}
-      {upcoming.length > 0 && <OverrideList items={upcoming} label="Coming up" />}
-      {past.length > 0 && <OverrideList items={past} label="Past" />}
+      {upcoming.length > 0 && <OverrideList items={upcoming} label="Coming up" holidays={holidayOn} />}
+      <HolidayList
+        today={today}
+        holidays={holidays}
+        overrides={overrides.data}
+        onHours={(date) => setDraft({ date, kind: 'hours' })}
+      />
+      {past.length > 0 && <OverrideList items={past} label="Past" holidays={holidayOn} />}
     </div>
   )
 }
@@ -50,28 +82,35 @@ function describe(o: OverrideRecord): string {
   return `Open ${hour(range[0])}–${hour(range[1])} · at least ${min}`
 }
 
-function OverrideList({ items, label }: { items: OverrideRecord[]; label: string }) {
+function OverrideList({
+  items,
+  label,
+  holidays,
+}: {
+  items: OverrideRecord[]
+  label: string
+  holidays: Map<string, PublicHoliday>
+}) {
   return (
     <section className={s.group} aria-label={label}>
       <h2>{label}</h2>
       <ul className={s.rows}>
         {items.map((o) => (
-          <OverrideRow key={o.id} o={o} />
+          <OverrideRow key={o.id} o={o} holiday={holidays.get(o.date)} />
         ))}
       </ul>
     </section>
   )
 }
 
-function OverrideRow({ o }: { o: OverrideRecord }) {
+function OverrideRow({ o, holiday }: { o: OverrideRecord; holiday?: PublicHoliday }) {
   const remove = useSave(api.overrides.remove, [keys.overrides])
-  const [y, m, d] = o.date.split('-').map(Number)
-  const when = longDate(new Date(y, m - 1, d))
+  const when = longDate(localDate(o.date))
   return (
     <li className={s.row}>
       <span className={s.name}>{when}</span>
       <span className={o.closed ? s.warn : undefined}>{describe(o)}</span>
-      <span />
+      <span className={s.dim}>{holiday?.name ?? ''}</span>
       <span className={s.rowActions}>
         <Button
           variant="ghost"
@@ -87,9 +126,99 @@ function OverrideRow({ o }: { o: OverrideRecord }) {
   )
 }
 
-function SpecialDayForm({ today, onDone }: { today: string; onDone: () => void }) {
-  const [date, setDate] = useState(today)
-  const [kind, setKind] = useState<'closed' | 'hours'>('closed')
+/** Greek public holidays of this year and next: open as usual unless you say otherwise. */
+function HolidayList({
+  today,
+  holidays,
+  overrides,
+  onHours,
+}: {
+  today: string
+  holidays: PublicHoliday[]
+  overrides: OverrideRecord[]
+  onHours: (date: string) => void
+}) {
+  const curve = useStaffingCurve()
+  const close = useSave(api.overrides.create, [keys.overrides])
+  const [showAll, setShowAll] = useState(false)
+  const overridden = new Set(overrides.map((o) => o.date))
+  const yearAhead = `${Number(today.slice(0, 4)) + 1}${today.slice(4)}`
+  const coming = holidays.filter(
+    (h) => h.date >= today && h.date < yearAhead && !overridden.has(h.date),
+  )
+  if (!coming.length) return null
+  const shown = showAll ? coming : coming.slice(0, SHOW_FIRST)
+  const normallyClosed = (date: string) =>
+    !(curve.data?.weekdays[String((localDate(date).getDay() + 6) % 7)] ?? []).length
+
+  return (
+    <section className={`${s.group} ${s.holidays}`} aria-label="Public holidays">
+      <h2>Public holidays</h2>
+      <p className={s.groupHint}>
+        Greek public holidays, including Clean Monday, Easter and Whit Monday. The planner treats
+        them as normal days until you mark the gym closed or set different hours. Showing the
+        next 12 months.
+      </p>
+      {close.error && <Notice tone="error">{errorMessage(close.error)}</Notice>}
+      <ul className={s.rows}>
+        {shown.map((h) => {
+          const when = longDate(localDate(h.date))
+          const sunday = normallyClosed(h.date)
+          return (
+            <li key={h.date} className={`${s.row} ${s.holidayRow}`}>
+              <span className={s.name}>{when}</span>
+              <span>
+                {h.name} <span className={s.dim}>· {h.localName}</span>
+                {h.note && <span className={`${s.warn} ${s.block}`}>{h.note}</span>}
+              </span>
+              <span className={s.dim}>{sunday ? 'Closed anyway' : 'Open as usual'}</span>
+              <span className={s.rowActions}>
+                {!sunday && (
+                  <>
+                    <Button
+                      variant="ghost"
+                      aria-label={`Closed on ${h.name}`}
+                      disabled={close.isPending}
+                      onClick={() => close.mutate({ date: h.date, closed: true })}
+                    >
+                      Closed
+                    </Button>
+                    <Button
+                      variant="ghost"
+                      aria-label={`Different hours on ${h.name}`}
+                      onClick={() => onHours(h.date)}
+                    >
+                      Hours…
+                    </Button>
+                  </>
+                )}
+              </span>
+            </li>
+          )
+        })}
+      </ul>
+      {coming.length > shown.length && (
+        <Button variant="ghost" className={s.spaced} onClick={() => setShowAll(true)}>
+          Show {coming.length - shown.length} more
+        </Button>
+      )}
+    </section>
+  )
+}
+
+const SHOW_FIRST = 6
+
+function SpecialDayForm({
+  initial,
+  holiday,
+  onDone,
+}: {
+  initial: Draft
+  holiday?: PublicHoliday
+  onDone: () => void
+}) {
+  const [date, setDate] = useState(initial.date)
+  const [kind, setKind] = useState<Kind>(initial.kind)
   const [open, setOpen] = useState(10)
   const [close, setClose] = useState(14)
   const [minStaff, setMinStaff] = useState(3)
@@ -121,12 +250,13 @@ function SpecialDayForm({ today, onDone }: { today: string; onDone: () => void }
           type="date"
           required
           value={date}
+          hint={holiday && date === initial.date ? holiday.name : undefined}
           onChange={(e) => setDate(e.target.value)}
         />
         <SelectField
           label="The gym is"
           value={kind}
-          onChange={(e) => setKind(e.target.value as 'closed' | 'hours')}
+          onChange={(e) => setKind(e.target.value as Kind)}
         >
           <option value="closed">Closed</option>
           <option value="hours">Open, with different hours</option>

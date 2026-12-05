@@ -10,6 +10,7 @@ import { latestPublications, versionLine, weekStatus } from './plan'
 import { CopyNotice, JobNotices, type Finished } from './PlanNotices'
 import { PlanPanel } from './PlanPanel'
 import { PlanWorkspace } from './PlanWorkspace'
+import { PublishPanel } from './PublishPanel'
 import { RequestsPanel, type RequestStart } from './RequestsPanel'
 import { useCopyWeek } from './useCopyWeek'
 import { useGeneration } from './useGeneration'
@@ -103,6 +104,18 @@ export function WeekPage({ today: fixedToday }: { today?: string }) {
           </p>
         </div>
         <div className={s.nav}>
+          {data && planned && (
+            <Button
+              variant="ghost"
+              onClick={() =>
+                document
+                  .getElementById('publish')
+                  ?.scrollIntoView?.({ block: 'start', behavior: 'smooth' })
+              }
+            >
+              {publication ? 'Share' : 'Publish'}
+            </Button>
+          )}
           <Button
             variant="secondary"
             aria-label="Previous week"
@@ -217,6 +230,21 @@ export function WeekPage({ today: fixedToday }: { today?: string }) {
             if (!open && params.get('compare')) go({ compare: null })
           }}
           onRequest={(c) => setRequestStart((r) => ({ ...c, n: (r?.n ?? 0) + 1 }))}
+        />
+      )}
+      {data && planned && (
+        <PublishPanel
+          key={`publish ${week}`}
+          month={month}
+          week={week}
+          data={data}
+          assignments={editor.assignments}
+          dirty={editor.dirty}
+          problems={
+            (editor.violations ?? data.plan.result?.violations ?? []).filter(
+              (v) => v.severity === 'hard' && (!v.date || dates.includes(v.date)),
+            ).length
+          }
         />
       )}
     </>

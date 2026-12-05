@@ -88,3 +88,76 @@ textarea {
     transition-duration: 0.01ms !important;
   }
 }
+
+/* Print / PDF of a published week (FR-28): only the roster, black on white. */
+.printHost {
+  display: none;
+}
+
+@media print {
+  @page {
+    size: A4 landscape;
+    margin: 12mm;
+  }
+
+  body > :not(.printHost) {
+    display: none !important;
+  }
+
+  body {
+    background: #fff;
+    color: #000;
+  }
+
+  .printHost {
+    display: block;
+    font-family: var(--font-body);
+  }
+
+  .printHost h1 {
+    margin: 0 0 4px;
+    color: #000;
+    font-family: var(--font-display);
+    font-size: 26px;
+    text-transform: uppercase;
+  }
+
+  .printHost p {
+    margin: 0 0 12px;
+    font-size: 12px;
+  }
+
+  .printHost table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 13px;
+  }
+
+  .printHost th,
+  .printHost td {
+    padding: 6px 8px;
+    color: #000;
+    border: 1px solid #999;
+    text-align: center;
+  }
+
+  .printHost tbody th {
+    text-align: left;
+  }
+
+  .printHost td.print-off {
+    color: #777;
+  }
+
+  .printHost .print-leave {
+    background: #ff0;
+    font-weight: 700;
+    print-color-adjust: exact;
+    -webkit-print-color-adjust: exact;
+  }
+
+  .printHost .print-changed {
+    outline: 2px solid #000;
+    outline-offset: -3px;
+  }
+}

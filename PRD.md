@@ -203,9 +203,11 @@ Each rule has a type, parameters, an optional date range, and a **Hard / Prefere
 - FR-26: **Week view:** the same grid for 6 days. This is the unit that gets published and shared. On a phone it's the default view, and the user swipes between weeks.
 - FR-27: **Publish week:** freezes that week as an immutable `Publication` (version n). Editing a published week creates a new draft of that week. Publishing again creates version n+1 and highlights **what changed since the last share**, so the manager can tell the affected people.
 - FR-28: **Share:**
-  - roster image (PNG): name × day → hours / ΡΕΠΟ / ΑΔΕΙΑ, sized to read on a phone
-  - print/PDF through the browser
+  - roster image (PNG): name × day → hours / ΡΕΠΟ / ΑΔΕΙΑ / AWAY, sized to read on a phone, with the cells changed since the previous version outlined. On a phone, **Share…** opens the share sheet (WhatsApp and so on).
+  - print/PDF through the browser (a plain black-on-white table)
   - CSV export
+
+  A publication lists the whole team (in the order of the team list), even people with a whole week of ΡΕΠΟ, plus their leave and away days. An empty week can't be published. The Week page shows whether the team has the latest plan, lists the changes not shared yet, and after publishing again lists who to tell. Earlier versions stay downloadable.
 - FR-29: **History:** all plan versions and publications are kept.
 
 ### 6.8 Phone workflow (must work well on an iPhone)
@@ -282,7 +284,7 @@ Every step can be skipped and revisited later. The wizard ends on the month view
 | Async jobs | **SQS** queue → solver Lambda | Dead-letter queue for failures. A month solve takes seconds, so a synchronous call would fit within API Gateway's limits. Async is kept on purpose, for robustness and as AWS learning. |
 | Database | **DynamoDB** (on-demand) | Cheap at this scale. PITR on. |
 | Auth | **Cognito User Pool** (managed login, Essentials tier) | Self sign-up disabled. Passkeys + TOTP MFA. JWT authorizer on API Gateway. Verify the passkey relying-party/domain setup in Phase 2. |
-| Frontend | **React + TypeScript + Vite** | Hosted on S3 + CloudFront (OAC, private bucket). PNG export happens client-side (DOM-to-image). |
+| Frontend | **React + TypeScript + Vite** | Hosted on S3 + CloudFront (OAC, private bucket). PNG export happens client-side, drawn on a canvas (no library), so it looks the same on every phone. |
 | IaC | **AWS CDK (Python)** | |
 | CI/CD | **GitHub Actions** with an **OIDC** role to AWS | No long-lived AWS keys |
 | Tests | pytest, moto (AWS mocks), Vitest (frontend) | |

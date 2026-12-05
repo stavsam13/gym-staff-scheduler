@@ -1456,6 +1456,16 @@
           },
           "type": "array"
         },
+        "away": {
+          "additionalProperties": {
+            "items": {
+              "format": "date",
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "type": "object"
+        },
         "changesSincePrevious": {
           "items": {
             "$ref": "#/$defs/AssignmentChange"

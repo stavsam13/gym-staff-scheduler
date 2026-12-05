@@ -479,14 +479,25 @@ def publish_week(repo: Repository, plan: PlanVersion, monday: dt.date) -> Public
         raise InvalidRequestError(f"{monday} is not a Monday of planning month {plan.month}")
     days = week_dates(monday)
     week = [a for a in plan.assignments if a.date in days]
-    names = names_of(repo)
-    people = {a.employee_id for a in week}
+    if not week:
+        raise InvalidRequestError(f"the week of {monday:%d/%m} has no shifts to publish")
+    employees = repo.list_employees()
+    names = {e.id: e.name for e in employees}
+    # everyone on the team is on the roster, even with a whole week of ΡΕΠΟ
+    people = {e.id for e in employees if e.active} | {a.employee_id for a in week}
     leave: dict[str, list[dt.date]] = {}
     for lv in repo.list_leave():
         hit = [d for d in days if lv.start <= d <= lv.end]
         if hit and lv.employee_id in names:
             leave.setdefault(lv.employee_id, []).extend(hit)
             people.add(lv.employee_id)
+    away: dict[str, list[dt.date]] = {}
+    for r in repo.list_rules():
+        if r.type is RuleType.UNAVAILABLE_DATE and r.params.get("away") and r.employee_id in people:
+            hit = [d for d in days if r.active_on(d)]
+            if hit:
+                away.setdefault(r.employee_id, []).extend(hit)
+    order = {e.id: i for i, e in enumerate(employees)}
     published = [p for p in repo.list_publications(monday)]
     last = published[-1] if published else None
     pub = Publication(
@@ -497,8 +508,13 @@ def publish_week(repo: Repository, plan: PlanVersion, monday: dt.date) -> Public
         published_at=utcnow(),
         dates=days,
         assignments=week,
-        names={e: names.get(e, ANONYMOUS_NAME) for e in sorted(people)},
+        # in the order of the team list, like the roster grid
+        names={
+            e: names.get(e, ANONYMOUS_NAME)
+            for e in sorted(people, key=lambda e: (order.get(e, len(order)), e))
+        },
         leave={k: sorted(set(v)) for k, v in leave.items()},
+        away={k: sorted(set(v)) for k, v in away.items()},
         changes_since_previous=changes_between(last.assignments, week, names) if last else [],
     )
     repo.add_publication(pub)
@@ -511,11 +527,12 @@ def publication_csv(pub: Publication) -> str:
     out = io.StringIO()
     writer = csv.writer(out, lineterminator="\n")
     writer.writerow(["date", "weekday", "employee", "shift", "start", "end"])
-    for emp, name in sorted(pub.names.items(), key=lambda kv: kv[1]):
+    for emp, name in pub.names.items():
         on_leave = set(pub.leave.get(emp, []))
+        away = set(pub.away.get(emp, []))
         for day in pub.dates:
             label = cells.get((emp, day))
-            status = label or ("leave" if day in on_leave else "off")
+            status = label or ("leave" if day in on_leave else "away" if day in away else "off")
             start, end = label.split("-") if label else ("", "")
             writer.writerow(
                 [day.isoformat(), WEEKDAY_NAMES[day.weekday()], name, status, start, end]

@@ -64,7 +64,11 @@ export function LimitationsTab({ employee, employees }: { employee: Employee; em
               key={rule.id}
               rule={rule}
               nameOf={nameOf}
-              onEdit={rule.type === 'PINNED_ASSIGNMENT' ? undefined : () => setEditing(rule.id)}
+              onEdit={
+                rule.type === 'PINNED_ASSIGNMENT' || rule.request
+                  ? undefined
+                  : () => setEditing(rule.id)
+              }
             />
           ),
         )}
@@ -126,6 +130,7 @@ function RuleRow({
           <Badge>Wish{weight && weight.value !== 10 ? `: ${weight.label.toLowerCase()}` : ''}</Badge>
         )}
         {dates && <span className={s.small}>{dates}</span>}
+        {rule.request && <span className={s.small}>change request, made on the Week page</span>}
       </span>
       <span className={s.actions}>
         {onEdit && (

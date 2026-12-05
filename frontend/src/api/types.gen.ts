@@ -269,6 +269,7 @@ export interface Rule {
   params?: {
     [k: string]: unknown
   }
+  request?: boolean
   to?: string | null
   type: RuleType
   weight?: number

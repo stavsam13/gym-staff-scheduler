@@ -1571,6 +1571,10 @@
           "additionalProperties": true,
           "type": "object"
         },
+        "request": {
+          "default": false,
+          "type": "boolean"
+        },
         "to": {
           "anyOf": [
             {

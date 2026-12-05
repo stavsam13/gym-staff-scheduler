@@ -230,3 +230,61 @@ def test_copy_into_a_month_with_no_plan(staffed: Env) -> None:
     assert saved.json["version"] == 1
     assert saved.json["basedOn"] is None
     assert c.put(f"/plans/{MONTH}/v/0", {"assignments": [shift]}).status == 409
+
+
+def test_change_requests_replan_the_week(staffed: Env) -> None:
+    """FR-22b: trainers' requests for a planned week, then a re-plan that meets them."""
+    c = staffed.client
+    c.post(f"/plans/{MONTH}/generate", {"weeks": ["2027-02-01"]})
+    assert run_queued_jobs(staffed)[0]["status"] == "succeeded"
+    v1 = c.get(f"/plans/{MONTH}/v/1").json
+    assert c.post(f"/plans/{MONTH}/v/1/weeks/2027-02-01/publish").status == 201
+
+    def shift_of(plan: dict[str, Any], who: str, date: str) -> str | None:
+        found = [a for a in plan["assignments"] if a["employeeId"] == who and a["date"] == date]
+        return found[0]["start"] if found else None
+
+    morning = next(
+        a for a in v1["assignments"] if a["date"] == "2027-02-02" and a["start"] < "12:00"
+    )
+    worker = next(a for a in v1["assignments"] if a["date"] == "2027-02-04")
+    no_mornings = {
+        "type": "AVOID_FAMILY",
+        "employeeId": morning["employeeId"],
+        "params": {"family": "morning"},
+        "from": "2027-02-02",
+        "to": "2027-02-02",
+        "hard": False,
+        "weight": 100,
+        "request": True,
+    }
+    day_off = {
+        "type": "UNAVAILABLE_DATE",
+        "employeeId": worker["employeeId"],
+        "from": "2027-02-04",
+        "request": True,
+    }
+    for body in (no_mornings, day_off):
+        made = c.post("/rules", body)
+        assert made.status == 201, made.json
+        assert made.json["request"] is True
+    every_week = {
+        **no_mornings,
+        "from": None,
+        "to": None,
+        "params": {"family": "morning", "onWeekdays": [9]},
+    }
+    assert c.post("/rules", every_week).status == 422
+
+    c.post(f"/plans/{MONTH}/generate", {"baseVersion": 1, "weeks": ["2027-02-01"]})
+    [job] = run_queued_jobs(staffed)
+    assert job["status"] == "succeeded", job
+    v2 = c.get(f"/plans/{MONTH}/v/2").json
+    # the published week is re-planned all the same: it was asked for by name
+    assert shift_of(v2, worker["employeeId"], "2027-02-04") is None
+    assert (shift_of(v2, morning["employeeId"], "2027-02-02") or "99") >= "12:00"
+    notes = v2["result"]["explanations"]
+    assert notes[0].startswith("Re-planned the week of 01/02: "), notes
+    assert notes[1] == "Every change request is met.", notes
+    changed = int(notes[0].split(": ")[1].split(" ")[0])
+    assert 2 <= changed <= 12, notes  # stability: only what the requests need

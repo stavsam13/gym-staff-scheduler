@@ -197,12 +197,25 @@ class Rule(Model):
     hard: bool | None = None
     """``None`` means the rule type's default (see ``DEFAULT_HARD``)."""
     weight: int = Field(default=10, ge=0, le=1000)
+    request: bool = False
+    """A trainer's change request, added from the plan (FR-22b): for one date, or for a
+    weekday every week. The solver treats it like any other rule."""
 
     @model_validator(mode="after")
     def _validate(self) -> Rule:
         if self.from_date and self.to_date and self.to_date < self.from_date:
             raise ValueError(f"rule {self.id}: 'to' is before 'from'")
         p = self.params
+        if "onWeekdays" in p:
+            days = p["onWeekdays"]
+            if (
+                not isinstance(days, list)
+                or not days
+                or any(
+                    not isinstance(d, int) or isinstance(d, bool) or not 0 <= d <= 6 for d in days
+                )
+            ):
+                raise ValueError("'onWeekdays' must be a non-empty list of 0..6")
         match self.type:
             case RuleType.FAMILY_ONLY | RuleType.PREFER_FAMILY | RuleType.AVOID_FAMILY:
                 Family(_require(p, "family", str))
@@ -248,6 +261,8 @@ class Rule(Model):
         if self.type is RuleType.UNAVAILABLE_DATE:
             assert self.from_date is not None
             return self.from_date <= day <= (self.to_date or self.from_date)
+        if "onWeekdays" in self.params and day.weekday() not in self.params["onWeekdays"]:
+            return False
         if self.from_date and day < self.from_date:
             return False
         return not (self.to_date and day > self.to_date)

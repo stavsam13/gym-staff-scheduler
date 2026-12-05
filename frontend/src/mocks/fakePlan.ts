@@ -4,7 +4,9 @@
  * closed days, each trainer's days per week and shift length, and puts people where the
  * staffing curve is emptiest. Like the real one it keeps locked shifts and published
  * weeks, a re-plan keeps what still works, and it can plan just some weeks, starting
- * from last week's shifts (FR-22a). It knows nothing about fairness or limitations.
+ * from last week's shifts (FR-22a). Re-planning a week keeps the shifts that still fit
+ * and moves the ones a change request rules out (FR-22b). It knows nothing about fairness,
+ * and of the limitations only the per-day ones requests use.
  */
 import type { Assignment, PlanVersion, Publication } from '../api/types.gen'
 import { eachDay, weekdayOf } from '../lib/leave'
@@ -21,11 +23,28 @@ import {
 import { minutesOf, shiftHours } from '../lib/staffing'
 import { addMonths } from '../lib/leave'
 import { shortDate } from '../lib/format'
+import { breaksRule, requestDays, requestWhat, requestWhen, unmetDays } from '../lib/requests'
+import { isHard } from '../lib/rules'
 import type { MockDb } from './db'
 import { fakeCheck } from './fakeCheck'
 
 const free = (db: MockDb, employeeId: string, date: string) =>
   cellOf(employeeId, date, [], db.leave, db.rules).kind === 'off'
+
+/** No firm rule or change request against working ``shift`` on ``date``. */
+const allowed = (
+  db: MockDb,
+  employeeId: string,
+  date: string,
+  shift: { start: string; end: string },
+) =>
+  db.rules.every(
+    (r) =>
+      r.employeeId !== employeeId ||
+      r.type === 'PINNED_ASSIGNMENT' ||
+      !(isHard(r) || r.request) ||
+      !breaksRule(r, date, shift),
+  )
 
 export interface FillOptions {
   /** Fill only these weeks (Mondays); default every week of the month. */
@@ -61,7 +80,10 @@ export function fakeAssignments(
     for (const e of order) {
       const shifts = (d: string) =>
         db.shiftTypes.filter(
-          (st) => st.weekdays.includes(weekdayOf(d)) && shiftHours(st) === e.contractHours,
+          (st) =>
+            st.weekdays.includes(weekdayOf(d)) &&
+            shiftHours(st) === e.contractHours &&
+            allowed(db, e.id, d, st),
         )
       const already = days.filter((d) => taken(e.id, d)).length
       // like the contract: leave on Mon–Fri (or Mon–Sat) lowers the days owed that week
@@ -147,18 +169,48 @@ export function fakeSolve(db: MockDb, month: string, options: SolveOptions = {})
   )
   const active = new Set(db.employees.filter((e) => e.active !== false).map((e) => e.id))
   const outside = (a: Assignment) => Boolean(weeks && !weeks.includes(mondayOf(a.date)))
-  const fixed = (base?.assignments ?? []).filter(
-    (a) =>
-      outside(a) ||
-      (active.has(a.employeeId) &&
-        (a.locked || published.has(mondayOf(a.date)) || (fromDate && a.date < fromDate))),
-  )
+  // a week asked for by name is re-planned even if it was published (FR-22b)
+  const frozen = (a: Assignment) => published.has(mondayOf(a.date)) && !weeks
+  const solving = (d: string) => (weeks ? weeks.includes(mondayOf(d)) : !fromDate || d >= fromDate)
+  // "works a set shift" requests are pins
+  const pins: Assignment[] = db.rules
+    .filter(
+      (r) =>
+        r.type === 'PINNED_ASSIGNMENT' &&
+        active.has(r.employeeId) &&
+        planningDates(month).includes(String(r.params?.date)) &&
+        solving(String(r.params?.date)),
+    )
+    .map((r) => ({
+      employeeId: r.employeeId,
+      date: String(r.params!.date),
+      start: String(r.params!.start),
+      end: String(r.params!.end),
+    }))
+  const pinned = (a: Assignment) =>
+    pins.some((p) => p.employeeId === a.employeeId && p.date === a.date)
+  const fixed = [
+    ...(base?.assignments ?? []).filter(
+      (a) =>
+        outside(a) ||
+        (active.has(a.employeeId) &&
+          !pinned(a) &&
+          (a.locked || frozen(a) || (fromDate && a.date < fromDate))),
+    ),
+    ...pins,
+  ]
   // a re-plan prefers the previous plan: keep its shifts that still fit
-  const kept = fromDate
-    ? (base?.assignments ?? []).filter(
-        (a) => !fixed.includes(a) && active.has(a.employeeId) && free(db, a.employeeId, a.date),
-      )
-    : []
+  const kept =
+    fromDate || weeks
+      ? (base?.assignments ?? []).filter(
+          (a) =>
+            !fixed.includes(a) &&
+            !pinned(a) &&
+            active.has(a.employeeId) &&
+            free(db, a.employeeId, a.date) &&
+            allowed(db, a.employeeId, a.date, a),
+        )
+      : []
   const first = weeks?.[0] ?? mondaysOf(month)[0]
   const reference = followLastWeek ? weekBefore(db, month, base?.assignments, first) : []
   const template = new Map(reference.map((a) => [`${a.employeeId} ${weekdayOf(a.date)}`, a]))
@@ -169,7 +221,14 @@ export function fakeSolve(db: MockDb, month: string, options: SolveOptions = {})
   const plan = planVersion(db, month, assignments, fromDate ? 'replan' : 'generate', base?.version)
   if (!weeks) return { ...plan, followLastWeek: Boolean(followLastWeek) }
   const span = weeks.length === 1 ? `the week of ${shortDate(first)}` : `${weeks.length} weeks`
-  const notes = [`Planned ${span} only; the other weeks are as they were.`]
+  const inWeeks = (list: Assignment[]) => list.filter((a) => weeks.includes(mondayOf(a.date)))
+  const before = inWeeks(base?.assignments ?? [])
+  const notes = before.length
+    ? [
+        `Re-planned ${span}: ${changes(before, inWeeks(assignments))}; the other weeks are as they were.`,
+      ]
+    : [`Planned ${span} only; the other weeks are as they were.`]
+  notes.push(...requestNotes(db, weeks.flatMap(weekDates), assignments))
   if (followLastWeek) {
     const label = (a?: Assignment) => (a ? `${a.start}-${a.end}` : '')
     const at = new Map(assignments.map((a) => [`${a.employeeId} ${a.date}`, a]))
@@ -191,6 +250,34 @@ export function fakeSolve(db: MockDb, month: string, options: SolveOptions = {})
     followLastWeek: Boolean(followLastWeek),
     result: { ...plan.result, explanations: [...notes, ...(plan.result?.explanations ?? [])] },
   }
+}
+
+function changes(before: Assignment[], after: Assignment[]) {
+  const label = (list: Assignment[]) =>
+    new Map(list.map((a) => [`${a.employeeId} ${a.date}`, `${a.start}-${a.end}`]))
+  const [old, now] = [label(before), label(after)]
+  const n = [...new Set([...old.keys(), ...now.keys()])].filter(
+    (k) => old.get(k) !== now.get(k),
+  ).length
+  return n === 1 ? '1 shift changed' : `${n} shifts changed`
+}
+
+/** Like the backend: which change requests for ``dates`` the plan meets. */
+function requestNotes(db: MockDb, dates: string[], assignments: Assignment[]): string[] {
+  const requests = db.rules.filter((r) => r.request && requestDays(r, dates).length)
+  if (!requests.length) return []
+  const missed = requests.filter((r) => unmetDays(r, assignments, dates).length)
+  if (!missed.length)
+    return [requests.length > 1 ? 'Every change request is met.' : 'The change request is met.']
+  const name = (id: string) => db.employees.find((e) => e.id === id)?.name ?? id
+  return [
+    `${requests.length - missed.length} of ${requests.length} change requests are met. ` +
+      'Not met, because meeting them would leave hours short or break a firmer rule: ' +
+      missed
+        .map((r) => `${name(r.employeeId)}: ${requestWhat(r).toLowerCase()} (${requestWhen(r)})`)
+        .join('; ') +
+      '.',
+  ]
 }
 
 export function planVersion(

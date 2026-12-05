@@ -53,11 +53,15 @@ def run_job(repo: Repository, job: Job) -> Job:
     try:
         base = repo.get_plan(job.month, job.base_version) if job.base_version else None
         previous = base.assignments if base else []
-        frozen = published_dates(repo, job.month) if base else []
+        dates = [d for w in job.weeks for d in week_dates(w)] if job.weeks else None
+        # a week asked for by name is re-planned even if it was published: publishing
+        # it again lists what changed (FR-22b)
+        frozen = [d for d in published_dates(repo, job.month) if not dates or d not in dates]
+        frozen = frozen if base else []
         inp = solver_input(
             repo,
             job.month,
-            dates=[d for w in job.weeks for d in week_dates(w)] if job.weeks else None,
+            dates=dates,
             base=previous if base else None,
             previous=previous,
             freeze_before=job.from_date if job.kind == "replan" else None,
@@ -66,9 +70,15 @@ def run_job(repo: Repository, job: Job) -> Job:
         )
         result = solve(inp)
         if result.status == "no_solution":
+            musts = [r for r in inp.rules if r.request and r.is_hard]
             raise InvalidRequestError(
                 "no plan satisfies the hard rules within the time limit; "
-                "check pinned shifts and limitations"
+                + (
+                    "try making some change requests 'if possible' instead of 'must', "
+                    "or check locked shifts"
+                    if musts
+                    else "check pinned shifts and limitations"
+                )
             )
         if job.weeks:
             plan = solved_weeks(repo, job.month, inp, result, base, job.weeks)

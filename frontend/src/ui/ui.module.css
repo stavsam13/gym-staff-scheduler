@@ -90,6 +90,17 @@
   color: var(--color-text-dim);
 }
 
+@media (width < 700px) {
+  .compactHeader {
+    padding-bottom: var(--space-3);
+    margin-bottom: var(--space-4);
+  }
+
+  .compactHeader p {
+    display: none;
+  }
+}
+
 .actions {
   display: flex;
   flex-wrap: wrap;

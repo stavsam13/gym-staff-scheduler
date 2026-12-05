@@ -64,6 +64,7 @@ export function MonthPage({ today: fixedToday }: { today?: string }) {
   return (
     <>
       <PageHeader
+        compact
         title="Month"
         description="The whole planning month: every trainer, every day, and whether each day has enough people."
         actions={

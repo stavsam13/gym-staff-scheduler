@@ -14,7 +14,7 @@ describe('App', () => {
     expect(await screen.findByText('11 × 8h, 2 × 7h, 2 × 6h')).toBeDefined()
     expect(screen.getByText('Mon–Fri 07:00–23:00')).toBeDefined()
     expect(screen.getByText('Sat 10:00–18:00')).toBeDefined()
-    expect(screen.getByRole('link', { name: 'Plan the month' })).toBeDefined()
+    expect(await screen.findByRole('link', { name: 'Plan the month' })).toBeDefined()
   })
 
   it('offers setup when there are no trainers yet', async () => {

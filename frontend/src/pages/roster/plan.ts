@@ -8,6 +8,7 @@ import type {
   Publication,
   PublicHoliday,
   Rule,
+  ShiftType,
   Slot,
 } from '../../api/types.gen'
 import { isoDate, shortDate } from '../../lib/format'
@@ -22,6 +23,7 @@ export interface RosterData {
   overrides: OverrideRecord[]
   publications: Publication[]
   balances?: LeaveBalance[]
+  shiftTypes: ShiftType[]
 }
 
 /** The newest publication of each week, by its Monday. */

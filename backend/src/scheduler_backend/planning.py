@@ -200,6 +200,13 @@ def check_result(inp: SolverInput, assignments: list[Assignment]) -> PlanResult:
     )
 
 
+def _inside_month(month: str, assignments: list[Assignment]) -> None:
+    dates = set(month_dates(month))
+    outside = sorted({a.date for a in assignments if a.date not in dates})
+    if outside:
+        raise InvalidRequestError(f"dates outside the planning month: {outside[0]}")
+
+
 def save_edit(
     repo: Repository, month: str, base_version: int, assignments: list[Assignment]
 ) -> PlanVersion:
@@ -209,10 +216,7 @@ def save_edit(
         raise NotFoundError(f"no plan for {month} yet")
     if base_version != head:
         raise ConflictError(f"edit is based on v{base_version} but the latest is v{head}")
-    dates = set(month_dates(month))
-    outside = sorted({a.date for a in assignments if a.date not in dates})
-    if outside:
-        raise InvalidRequestError(f"dates outside the planning month: {outside[0]}")
+    _inside_month(month, assignments)
     inp = solver_input(repo, month)
     return store_version(
         repo, month, assignments, check_result(inp, assignments), "edit", base_version
@@ -220,7 +224,13 @@ def save_edit(
 
 
 def validate(repo: Repository, plan: PlanVersion) -> ValidationResult:
-    report = check(solver_input(repo, plan.month), plan.assignments)
+    return check_unsaved(repo, plan.month, plan.assignments)
+
+
+def check_unsaved(repo: Repository, month: str, assignments: list[Assignment]) -> ValidationResult:
+    """Check edits before they are saved, so warnings show while the manager edits (FR-23)."""
+    _inside_month(month, assignments)
+    report = check(solver_input(repo, month), assignments)
     return ValidationResult(
         hard=report.by_severity("hard"),
         warnings=[v for v in report.violations if v.severity != "hard"],

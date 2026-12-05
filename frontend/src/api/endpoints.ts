@@ -102,6 +102,9 @@ export const api = {
       request<JobAccepted>('POST', `/plans/${month}/generate`, { body }),
     replan: (month: string, body: ReplanRequest) =>
       request<JobAccepted>('POST', `/plans/${month}/replan`, { body }),
+    /** Check unsaved edits: nothing is stored (FR-23). */
+    check: (month: string, body: PlanEdit) =>
+      request<ValidationResult>('POST', `/plans/${month}/check`, { body }),
     validate: (month: string, version: number) =>
       request<ValidationResult>('POST', `/plans/${month}/v/${version}/validate`),
     cover: (month: string, version: number, body: CoverRequest) =>

@@ -7,6 +7,7 @@
 import type {
   Employee,
   HistoryWeek,
+  Job,
   LeaveRecord,
   OverrideRecord,
   PlanVersion,
@@ -31,13 +32,16 @@ export interface MockDb {
   publications: Publication[]
   /** Every version of each planning month, oldest first. */
   plans: Record<string, PlanVersion[]>
+  jobs: Record<string, Job>
+  /** How long a mock planning job takes; 0 in tests, so the first poll sees it done. */
+  jobMs: number
   holidays: Record<string, PublicHoliday[]>
 }
 
 export function createDb(options: { withStaff?: boolean } = {}): MockDb {
   const copy = structuredClone(seed) as unknown as Omit<
     MockDb,
-    'overrides' | 'rules' | 'leave' | 'history' | 'publications' | 'plans'
+    'overrides' | 'rules' | 'leave' | 'history' | 'publications' | 'plans' | 'jobs' | 'jobMs'
   >
   return {
     ...copy,
@@ -48,6 +52,8 @@ export function createDb(options: { withStaff?: boolean } = {}): MockDb {
     history: [],
     publications: [],
     plans: {},
+    jobs: {},
+    jobMs: 0,
   }
 }
 

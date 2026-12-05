@@ -8,6 +8,7 @@ import { handlers } from './handlers'
 export async function startMockApi(): Promise<void> {
   const db = createDb()
   addDemoData(db, isoDate(new Date()))
+  db.jobMs = 2500 // long enough to see the progress
   const worker = setupWorker(...handlers(db))
   await worker.start({
     serviceWorker: { url: `${import.meta.env.BASE_URL}mockServiceWorker.js` },

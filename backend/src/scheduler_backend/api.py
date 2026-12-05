@@ -40,7 +40,7 @@ from scheduler_backend.models import (
     ReplanRequest,
     StaffingCurve,
 )
-from scheduler_backend.months import month_dates, parse_month
+from scheduler_backend.months import mondays, month_dates, parse_month
 from scheduler_backend.planning import InvalidRequestError
 from scheduler_backend.repository import (
     ConflictError,
@@ -463,7 +463,14 @@ def delete_leave(leave_id: str) -> Response[str]:
 # ------------------------------------------------------------- generation jobs
 
 
-def _enqueue(month: str, kind: JobKind, base: int | None, from_date: dt.date | None) -> Job:
+def _enqueue(
+    month: str,
+    kind: JobKind,
+    base: int | None,
+    from_date: dt.date | None,
+    weeks: list[dt.date] | None = None,
+    follow_last_week: bool = False,
+) -> Job:
     svc = services()
     if not svc.queue_url:
         raise InvalidRequestError("solver queue is not configured")
@@ -476,6 +483,8 @@ def _enqueue(month: str, kind: JobKind, base: int | None, from_date: dt.date | N
         month=month,
         base_version=base,
         from_date=from_date,
+        weeks=weeks,
+        follow_last_week=follow_last_week,
         created_at=now,
         updated_at=now,
     )
@@ -488,7 +497,14 @@ def _enqueue(month: str, kind: JobKind, base: int | None, from_date: dt.date | N
 @app.post("/plans/<month>/generate")
 def generate(month: str) -> Response[str]:
     req = parse(GenerateRequest)
-    job = _enqueue(month_arg(month), "generate", req.base_version, None)
+    month = month_arg(month)
+    weeks = sorted(set(req.weeks)) if req.weeks else None
+    if weeks:
+        allowed = mondays(month)
+        wrong = [w for w in weeks if w not in allowed]
+        if wrong:
+            raise InvalidRequestError(f"{wrong[0]} is not a Monday of planning month {month}")
+    job = _enqueue(month, "generate", req.base_version, None, weeks, req.follow_last_week)
     return ok(JobAccepted(job_id=job.id, status=job.status), 202)
 
 

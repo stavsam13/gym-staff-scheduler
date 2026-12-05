@@ -75,7 +75,11 @@ describe('Month and Week views', () => {
       screen.getByText('4 weeks, 01/02–27/02 · Version 2, edited 09/02 at 14:05'),
     ).toBeDefined()
     expect(screen.getAllByRole('columnheader', { name: /^Published v1 · 06\/02$/ })).toHaveLength(1)
-    expect(screen.getAllByRole('columnheader', { name: 'Draft' })).toHaveLength(3)
+    expect(screen.getAllByRole('columnheader', { name: 'Draft' })).toHaveLength(1)
+    // weeks with no shift at all are not planned yet: blank, with no coverage alarm
+    expect(screen.getAllByRole('columnheader', { name: 'Not planned yet' })).toHaveLength(2)
+    expect(cell('Manos', 12).textContent).toBe('')
+    expect(screen.getByRole('button', { name: 'Coverage Mon 15/02: not planned yet' })).toBeDefined()
 
     const monday = cell('Manos', 0)
     expect(monday.textContent).toBe('07–15')
@@ -117,8 +121,9 @@ describe('Month and Week views', () => {
     renderApp('/month')
     await screen.findByRole('table', { name: 'Roster for February 2027' })
     await user.click(screen.getByRole('button', { name: 'Next month' }))
-    expect(await screen.findByText('There is no plan for March 2027 yet.')).toBeDefined()
-    expect(screen.getByText('5 weeks, 01/03–03/04')).toBeDefined()
+    expect(await screen.findByText('5 weeks, 01/03–03/04 · No plan yet')).toBeDefined()
+    expect(screen.getAllByRole('columnheader', { name: 'Not planned yet' })).toHaveLength(5)
+    expect(screen.getByRole('form', { name: 'Plan' })).toBeDefined()
     await user.click(screen.getByRole('button', { name: 'This month' }))
     expect(await screen.findByRole('table', { name: 'Roster for February 2027' })).toBeDefined()
   })
@@ -142,6 +147,7 @@ describe('Month and Week views', () => {
     await user.click(screen.getByRole('button', { name: 'Next week' }))
     await user.click(screen.getByRole('button', { name: 'Next week' }))
     expect(await screen.findByRole('heading', { name: '01/03–06/03/2027' })).toBeDefined()
-    expect(screen.getByText('There is no plan for this week yet.')).toBeDefined()
+    expect(screen.getByRole('columnheader', { name: 'Not planned yet' })).toBeDefined()
+    expect(screen.getByRole('heading', { name: 'Plan this week' })).toBeDefined()
   })
 })

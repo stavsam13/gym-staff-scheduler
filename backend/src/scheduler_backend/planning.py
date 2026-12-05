@@ -43,7 +43,6 @@ from scheduler_backend.months import (
     ONE_DAY,
     month_dates,
     month_of,
-    previous_month,
     week_dates,
     week_start,
 )
@@ -56,46 +55,82 @@ class InvalidRequestError(ValueError):
     pass
 
 
+def worked_on(
+    repo: Repository,
+    month: str,
+    own: Iterable[Assignment] | None,
+    days: Iterable[dt.date],
+) -> list[Assignment]:
+    """Who worked what on ``days``: ``own`` (a version of ``month``) for its own days, the
+    latest plan of any other month, and imported sheet weeks for days no plan covers."""
+    wanted = set(days)
+    plans: dict[str, list[Assignment] | None] = {month: None if own is None else list(own)}
+    for day in sorted(wanted):
+        other = month_of(day)
+        if other not in plans:
+            try:
+                plans[other] = repo.get_plan(other).assignments
+            except NotFoundError:
+                plans[other] = None
+    out: list[Assignment] = []
+    covered: set[dt.date] = set()
+    for other, assignments in plans.items():
+        if assignments is None:
+            continue
+        covered |= wanted & set(month_dates(other))
+        out += [a.model_copy(update={"locked": False}) for a in assignments if a.date in wanted]
+    # Weeks imported from the manager's sheet fill in days no stored plan covers (FR-31).
+    for week in repo.list_history_weeks():
+        out += [a for a in week.assignments if a.date in wanted and a.date not in covered]
+    return out
+
+
+def repeat_week(week: Iterable[Assignment], dates: Iterable[dt.date]) -> list[Assignment]:
+    """``week``'s shifts moved onto the same weekday of every one of ``dates``."""
+    by_weekday = {(a.employee_id, a.date.weekday()): a for a in week}
+    return [
+        Assignment(date=d, employee_id=emp, start=a.start, end=a.end)
+        for d in dates
+        for (emp, weekday), a in sorted(by_weekday.items())
+        if weekday == d.weekday()
+    ]
+
+
 def solver_input(
     repo: Repository,
     month: str,
     *,
+    dates: Iterable[dt.date] | None = None,
+    base: Iterable[Assignment] | None = None,
     previous: Iterable[Assignment] = (),
     freeze_before: dt.date | None = None,
     frozen_dates: Iterable[dt.date] = (),
+    follow_last_week: bool = False,
 ) -> SolverInput:
     """The solver document for ``month`` built from the current gym configuration.
+
+    ``dates`` narrows it to some weeks of the month; the days before them come from
+    ``base`` (this month's version) or the previous month. With ``follow_last_week`` the
+    week before the first date becomes the template to repeat.
 
     Only active employees are scheduled; anything referring to inactive or deleted
     employees (rules, leave, history, previous assignments) is left out.
     """
-    dates = month_dates(month)
+    dates = sorted(set(dates)) if dates is not None else month_dates(month)
     employees = [e for e in repo.list_employees() if e.active]
     if not employees:
         raise InvalidRequestError("add at least one active employee first")
     active = {e.id for e in employees}
     first, last = dates[0], dates[-1]
     history_from = first - dt.timedelta(days=HISTORY_DAYS)
-
-    history: list[Assignment] = []
-    planned: set[dt.date] = set()
-    try:
-        before = repo.get_plan(previous_month(month))
-        planned = set(month_dates(previous_month(month)))
-        history = [
-            a.model_copy(update={"locked": False})
-            for a in before.assignments
-            if history_from <= a.date < first and a.employee_id in active
-        ]
-    except NotFoundError:
-        pass
-    # Weeks imported from the manager's sheet fill in days no stored plan covers (FR-31).
-    for week in repo.list_history_weeks():
-        history += [
-            a
-            for a in week.assignments
-            if history_from <= a.date < first and a.employee_id in active and a.date not in planned
-        ]
+    history = [
+        a
+        for a in worked_on(
+            repo, month, base, (history_from + ONE_DAY * i for i in range(HISTORY_DAYS))
+        )
+        if a.employee_id in active
+    ]
+    template = repeat_week(history, dates) if follow_last_week else []
 
     rules = [
         r
@@ -141,6 +176,7 @@ def solver_input(
         previous=kept_previous,
         freeze_before=freeze_before,
         frozen_dates=sorted(set(frozen_dates)),
+        template=template,
     )
 
 
@@ -157,6 +193,9 @@ def store_version(
     result: PlanResult,
     source: PlanSource,
     based_on: int | None,
+    *,
+    weeks: list[dt.date] | None = None,
+    follow_last_week: bool = False,
 ) -> PlanVersion:
     """Save as the next version; retries once if another version landed meanwhile."""
     for attempt in range(2):
@@ -170,6 +209,8 @@ def store_version(
             dates=month_dates(month),
             assignments=sorted(assignments, key=lambda a: (a.date, a.start, a.employee_id)),
             result=result,
+            weeks=weeks,
+            follow_last_week=follow_last_week,
         )
         try:
             repo.save_plan(plan)
@@ -190,12 +231,71 @@ def solved_version(
     return store_version(repo, month, result.assignments, PlanResult.of(result), source, based_on)
 
 
+def solved_weeks(
+    repo: Repository,
+    month: str,
+    inp: SolverInput,
+    result: SolveResult,
+    base: PlanVersion | None,
+    weeks: list[dt.date],
+) -> PlanVersion:
+    """Store a solve of some weeks: the rest of ``base`` stays as it was (FR-22a)."""
+    solved = set(inp.dates)
+    kept = [a for a in (base.assignments if base else []) if a.date not in solved]
+    assignments = kept + result.assignments
+    checked = check_result(solver_input(repo, month), assignments)
+    first = weeks[0]
+    span = f"the week of {first:%d/%m}" if len(weeks) == 1 else f"{len(weeks)} weeks"
+    notes = [f"Planned {span} only; the other weeks are as they were."]
+    if inp.template:
+        template = {(a.employee_id, a.date): a.label for a in inp.template}
+        new = {(a.employee_id, a.date): a.label for a in result.assignments}
+        differ = sum(1 for k in template.keys() | new.keys() if template.get(k) != new.get(k))
+        notes.append(
+            f"Started from the week of {first - dt.timedelta(days=7):%d/%m}: "
+            + (
+                "every shift repeats it."
+                if not differ
+                else f"{differ} {'day differs' if differ == 1 else 'days differ'} from it."
+            )
+        )
+    plan_result = checked.model_copy(
+        update={
+            "status": result.status,
+            "solve_seconds": result.solve_seconds,
+            "explanations": notes + result.explanations,
+        }
+    )
+    return store_version(
+        repo,
+        month,
+        assignments,
+        plan_result,
+        "generate",
+        base.version if base else None,
+        weeks=weeks,
+        follow_last_week=bool(inp.template),
+    )
+
+
+def planned_weeks(assignments: Iterable[Assignment]) -> set[dt.date]:
+    """Weeks with at least one shift; the others are "not planned yet" (FR-22a)."""
+    return {week_start(a.date) for a in assignments}
+
+
 def check_result(inp: SolverInput, assignments: list[Assignment]) -> PlanResult:
+    """The checker's report, leaving out weeks that are not planned yet: an empty week
+    would otherwise read as every hour short and every trainer under contract."""
     report = check(inp, assignments)
+    weeks = planned_weeks(assignments)
+
+    def planned(day: dt.date | None) -> bool:
+        return day is None or week_start(day) in weeks
+
     return PlanResult(
-        shortfalls=report.shortfalls,
-        extra_days=report.extra_days,
-        violations=report.violations,
+        shortfalls=[s for s in report.shortfalls if planned(s.date)],
+        extra_days=[x for x in report.extra_days if planned(x.week_start)],
+        violations=[v for v in report.violations if planned(v.date)],
         summary=report.summary,
     )
 
@@ -212,14 +312,14 @@ def save_edit(
 ) -> PlanVersion:
     """Manual edits become version n+1; they must start from the head (FR-23)."""
     head = repo.plan_head(month)
-    if head is None:
+    if head is None and base_version != 0:
         raise NotFoundError(f"no plan for {month} yet")
-    if base_version != head:
+    if base_version != (head or 0):
         raise ConflictError(f"edit is based on v{base_version} but the latest is v{head}")
     _inside_month(month, assignments)
     inp = solver_input(repo, month)
     return store_version(
-        repo, month, assignments, check_result(inp, assignments), "edit", base_version
+        repo, month, assignments, check_result(inp, assignments), "edit", base_version or None
     )
 
 
@@ -230,9 +330,9 @@ def validate(repo: Repository, plan: PlanVersion) -> ValidationResult:
 def check_unsaved(repo: Repository, month: str, assignments: list[Assignment]) -> ValidationResult:
     """Check edits before they are saved, so warnings show while the manager edits (FR-23)."""
     _inside_month(month, assignments)
-    report = check(solver_input(repo, month), assignments)
+    report = check_result(solver_input(repo, month), assignments)
     return ValidationResult(
-        hard=report.by_severity("hard"),
+        hard=[v for v in report.violations if v.severity == "hard"],
         warnings=[v for v in report.violations if v.severity != "hard"],
         shortfalls=report.shortfalls,
         extra_days=report.extra_days,

@@ -26,7 +26,7 @@ import { apiHref } from '../config'
 import { shortDate } from '../lib/format'
 import { clampToYear, countLeaveDays, overlapping } from '../lib/leave'
 import { nameKey } from '../lib/quickAdd'
-import { planningDates } from '../lib/roster'
+import { mondaysOf, planningDates } from '../lib/roster'
 import { newId, type MockDb } from './db'
 import { fakeCheck } from './fakeCheck'
 import { fakeSolve, planVersion } from './fakePlan'
@@ -192,11 +192,12 @@ function queue(
   month: string,
   baseVersion: number | null,
   fromDate: string | null,
+  extra: Pick<Job, 'weeks' | 'followLastWeek'> = {},
 ) {
   if (baseVersion !== null && !findPlan(db, month, String(baseVersion)))
     return notFound('plan version')
   const now = new Date().toISOString()
-  const job: Job = { id: newId(), kind, month, status: 'queued', baseVersion, fromDate, createdAt: now, updatedAt: now }
+  const job: Job = { id: newId(), kind, month, status: 'queued', baseVersion, fromDate, ...extra, createdAt: now, updatedAt: now }
   db.jobs[job.id] = job
   return json({ jobId: job.id, status: job.status }, 202)
 }
@@ -211,7 +212,12 @@ function advance(db: MockDb, job: Job): Job {
   if (!db.employees.some((e) => e.active !== false))
     return Object.assign(job, done, { status: 'failed', error: 'add at least one active employee first' })
   const base = job.baseVersion ? findPlan(db, job.month, String(job.baseVersion)) : undefined
-  const plan = fakeSolve(db, job.month, { base, fromDate: job.fromDate ?? undefined })
+  const plan = fakeSolve(db, job.month, {
+    base,
+    fromDate: job.fromDate ?? undefined,
+    weeks: job.weeks,
+    followLastWeek: job.followLastWeek,
+  })
   ;(db.plans[job.month] ??= []).push(plan)
   return Object.assign(job, done, { status: 'succeeded', planVersion: plan.version })
 }
@@ -475,7 +481,14 @@ export function handlers(db: MockDb): HttpHandler[] {
     }),
     http.post(url('/plans/:month/generate'), async ({ params, request }) => {
       const body = (await request.json().catch(() => ({}))) as GenerateRequest
-      return queue(db, 'generate', params.month as string, body.baseVersion ?? null, null)
+      const month = params.month as string
+      const weeks = body.weeks?.length ? [...new Set(body.weeks)].sort() : null
+      const wrong = weeks?.find((w) => !mondaysOf(month).includes(w))
+      if (wrong) return invalid(`${wrong} is not a Monday of planning month ${month}`)
+      return queue(db, 'generate', month, body.baseVersion ?? null, null, {
+        weeks,
+        followLastWeek: body.followLastWeek ?? false,
+      })
     }),
     http.post(url('/plans/:month/replan'), async ({ params, request }) => {
       const body = (await request.json()) as ReplanRequest
@@ -491,17 +504,18 @@ export function handlers(db: MockDb): HttpHandler[] {
     http.put(url('/plans/:month/v/:version'), async ({ params, request }) => {
       const month = params.month as string
       const { assignments } = (await request.json()) as PlanEdit
+      // version 0: the first version of a month with no plan (copying last week by hand)
       const head = db.plans[month]?.at(-1)
-      if (!head) return notFound(`no plan for ${month} yet`)
-      if (head.version !== Number(params.version))
+      if (!head && params.version !== '0') return notFound(`no plan for ${month} yet`)
+      if ((head?.version ?? 0) !== Number(params.version))
         return json(
-          { message: `edit is based on v${params.version} but the latest is v${head.version}` },
+          { message: `edit is based on v${params.version} but the latest is v${head?.version}` },
           409,
         )
       const outside = outsideMonth(month, assignments)
       if (outside) return invalid(`dates outside the planning month: ${outside}`)
-      const plan = planVersion(db, month, sortAssignments(assignments), 'edit', head.version)
-      db.plans[month].push(plan)
+      const plan = planVersion(db, month, sortAssignments(assignments), 'edit', head?.version)
+      ;(db.plans[month] ??= []).push(plan)
       return json(plan, 201)
     }),
     http.post(url('/plans/:month/check'), async ({ params, request }) => {

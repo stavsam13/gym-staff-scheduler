@@ -1,12 +1,12 @@
 /**
  * Extra data for `pnpm dev` only, so the Month and Week views have something to show
- * before Generate exists (3g): a little leave, a plan for this planning month and the
- * next, and this month's past weeks published. Tests build their own data instead.
+ * straight away: a little leave, a plan for this planning month, the first week of the
+ * next one, and this month's past weeks published. Tests build their own data instead.
  */
 import { addDays, mondayOf, mondaysOf } from '../lib/roster'
 import { addMonths } from '../lib/leave'
 import type { MockDb } from './db'
-import { fakePlan, fakePublication } from './fakePlan'
+import { fakeAssignments, fakePlan, fakePublication, planVersion } from './fakePlan'
 
 export function addDemoData(db: MockDb, today: string): void {
   if (db.employees.length < 3) return
@@ -31,7 +31,13 @@ export function addDemoData(db: MockDb, today: string): void {
     },
   )
   const month = mondayOf(today).slice(0, 7)
-  for (const m of [month, addMonths(month, 1)]) db.plans[m] = [fakePlan(db, m)]
+  db.plans[month] = [fakePlan(db, month)]
+  // the next month is planned week by week: only its first week so far (FR-22a)
+  const next = addMonths(month, 1)
+  const first = mondaysOf(next)[0]
+  db.plans[next] = [
+    planVersion(db, next, fakeAssignments(db, next, [], 0, { weeks: [first] }), 'generate'),
+  ]
   const plan = db.plans[month][0]
   plan.assignments[0].locked = true
   for (const week of mondaysOf(month).filter((w) => w < monday))

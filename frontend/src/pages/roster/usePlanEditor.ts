@@ -4,6 +4,7 @@ import { useBlocker } from 'react-router'
 import { api } from '../../api/endpoints'
 import { keys } from '../../api/queries'
 import type { Assignment, PlanVersion, Violation } from '../../api/types.gen'
+import { mondayOf } from '../../lib/roster'
 
 const key = (a: { employeeId: string; date: string }) => `${a.employeeId} ${a.date}`
 const same = (a?: Assignment, b?: Assignment) =>
@@ -72,6 +73,10 @@ export function usePlanEditor(month: string, plan: PlanVersion | null | undefine
       return shift ? [...rest, { employeeId, date, ...shift, locked: old?.locked ?? false }] : rest
     })
 
+  /** Replace one week's shifts, e.g. with last week's (FR-22a "Copy last week"). */
+  const replaceWeek = (monday: string, shifts: Assignment[]) =>
+    update((list) => [...list.filter((a) => mondayOf(a.date) !== monday), ...shifts])
+
   const setLocked = (employeeId: string, date: string, locked: boolean) =>
     update((list) =>
       list.map((a) => (a.employeeId === employeeId && a.date === date ? { ...a, locked } : a)),
@@ -135,6 +140,7 @@ export function usePlanEditor(month: string, plan: PlanVersion | null | undefine
     checking: dirty && violations === undefined,
     checkError: check.error,
     setShift,
+    replaceWeek,
     setLocked,
     discard,
     save,

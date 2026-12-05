@@ -5,6 +5,7 @@ import { leaveNoun, weekdayOf } from '../../lib/leave'
 import {
   addDays,
   CELL,
+  mondayOf,
   cellOf,
   coverage,
   missingHours,
@@ -13,6 +14,7 @@ import {
   totalsOf,
   type Cell,
 } from '../../lib/roster'
+import { plannedWeeks } from '../../lib/lastWeek'
 import { latestPublications, rosterRows, weekStatus, type RosterData } from './plan'
 import s from './roster.module.css'
 
@@ -87,6 +89,8 @@ export function RosterGrid({
   const published = latestPublications(data.publications)
   const balances = new Map((data.balances ?? []).map((b) => [b.employeeId, b]))
   const weeks = dates.filter((d, i) => i === 0 || weekdayOf(d) === 0)
+  const planned = plannedWeeks(plan.assignments)
+  const isPlanned = (date: string) => planned.has(mondayOf(date))
   const daysIn = (monday: string) =>
     dates.filter((d) => d >= monday && d <= addDays(monday, 6)).length
 
@@ -122,7 +126,9 @@ export function RosterGrid({
                   colSpan={daysIn(monday)}
                   className={`${s.weekHead} ${monday !== dates[0] ? s.weekStart : ''}`}
                 >
-                  <span className={p ? s.published : s.draft}>{weekStatus(p)}</span>
+                  <span className={p ? s.published : planned.has(monday) ? s.draft : s.notPlanned}>
+                    {weekStatus(p, planned.has(monday))}
+                  </span>
                 </th>
               )
             })}
@@ -170,7 +176,11 @@ export function RosterGrid({
                 </th>
                 {dates.map((date) => {
                   const cell = cellOf(e.id, date, plan.assignments, leave, rules)
-                  const { text, title, className } = cellText(cell)
+                  // a day off in a week with no plan is not a decision yet: leave it blank
+                  const blank = cell.kind === 'off' && !isPlanned(date)
+                  const { text, title, className } = blank
+                    ? { text: '', title: 'not planned yet', className: s.unplanned }
+                    : cellText(cell)
                   const notes = [...(warnings.get(`${e.id} ${date}`) ?? [])]
                   if (cell.kind === 'shift' && !notes.some((n) => n.code === 'ON_LEAVE')) {
                     const offCell = cellOf(e.id, date, [], leave, rules)
@@ -244,18 +254,21 @@ export function RosterGrid({
               const slots = slotsFor(date, data.curve, data.overrides)
               const missing = missingHours(coverage(date, plan.assignments, slots))
               const day = `${WEEKDAYS[weekdayOf(date)]} ${shortDate(date)}`
+              const unplanned = slots.length > 0 && !isPlanned(date)
               const state = !slots.length
                 ? 'closed'
-                : missing
-                  ? `${missing} trainer-${missing === 1 ? 'hour' : 'hours'} short`
-                  : 'every hour covered'
+                : unplanned
+                  ? 'not planned yet'
+                  : missing
+                    ? `${missing} trainer-${missing === 1 ? 'hour' : 'hours'} short`
+                    : 'every hour covered'
               return (
                 <td key={date} className={dayClass(date)}>
                   <button
                     type="button"
                     className={[
                       s.coverage,
-                      missing ? s.short : s.full,
+                      unplanned ? s.unplanned : missing ? s.short : s.full,
                       selectedDay === date && s.selected,
                     ]
                       .filter(Boolean)
@@ -265,7 +278,7 @@ export function RosterGrid({
                     title={state}
                     onClick={() => onSelectDay(selectedDay === date ? null : date)}
                   >
-                    {!slots.length ? '–' : missing ? `−${missing}` : '✓'}
+                    {!slots.length || unplanned ? '–' : missing ? `−${missing}` : '✓'}
                   </button>
                 </td>
               )

@@ -7,7 +7,7 @@ API, the database and the solver share one schema. Everything is camelCase JSON.
 from __future__ import annotations
 
 import datetime as dt
-from typing import Literal
+from typing import Any, Literal
 
 from pydantic import Field, field_validator, model_validator
 from scheduler_solver.cover import Candidate
@@ -18,6 +18,8 @@ from scheduler_solver.schema import (
     ExtraDay,
     LeaveType,
     Model,
+    Rule,
+    RuleType,
     Shortfall,
     Slot,
     SolveResult,
@@ -255,3 +257,139 @@ class StaffingCurve(Model):
             if len(hours) != len(set(hours)):
                 raise ValueError("an hour appears twice in one weekday")
         return value
+
+
+# ------------------------------------------------------------- history & import
+
+
+class HistoryWeek(Model):
+    """A past week imported from the manager's sheet (FR-31): read-only context.
+
+    Plans use it for the 11h rest and consecutive days at the start of the first
+    generated month, the same way they use the previous month's plan.
+    """
+
+    week_start: dt.date
+    assignments: list[Assignment]
+    source: Literal["excel"] = "excel"
+    imported_at: dt.datetime
+
+
+class ImportedShift(Model):
+    """One worked shift found in the sheet; ``employee_key`` names a preview employee."""
+
+    employee_key: str
+    date: dt.date
+    start: str
+    end: str
+
+
+class ImportedEmployee(Model):
+    key: str
+    """Stable handle for this person within one import (normalised sheet name)."""
+    name: str
+    """The name as written in the sheet; the manager may change it before confirming."""
+    contract_hours: int | None = None
+    """Inferred from the usual shift length; ``None`` when the person never worked."""
+    shifts: int = 0
+    existing_id: str | None = None
+    """Set when the name matches an employee already in the system (no duplicate)."""
+
+
+class ImportedLeave(Model):
+    employee_key: str
+    start: dt.date
+    end: dt.date
+
+
+class ImportedDayOff(Model):
+    employee_key: str
+    date: dt.date
+
+
+class SuggestedRule(Model):
+    employee_key: str
+    type: RuleType
+    params: dict[str, Any] = Field(default_factory=dict)
+    message: str
+
+
+class SkippedCell(Model):
+    cell: str
+    """Spreadsheet address, e.g. ``K7``."""
+    reason: str
+
+
+class ImportWarning(Model):
+    code: str
+    message: str
+    employee_key: str | None = None
+    date: dt.date | None = None
+
+
+class ImportPreview(Model):
+    """Everything the importer found. Nothing is saved until ``/setup/import/commit``."""
+
+    sheet: str
+    dates: list[dt.date]
+    employees: list[ImportedEmployee]
+    history_week: list[ImportedShift]
+    leave: list[ImportedLeave]
+    days_off: list[ImportedDayOff]
+    suggested_rules: list[SuggestedRule]
+    warnings: list[ImportWarning]
+    skipped: list[SkippedCell]
+    notes: list[str] = Field(default_factory=list)
+
+
+class CommitEmployee(Model):
+    key: str
+    name: str = Field(min_length=1, max_length=80)
+    contract_hours: int = Field(ge=1, le=12)
+    existing_id: str | None = None
+    """Use this stored employee instead of creating a new one."""
+    same_as: str | None = None
+    """Key of another row in this commit: the two sheet names are one person."""
+
+
+class CommitRule(Model):
+    employee_key: str
+    type: RuleType
+    params: dict[str, Any] = Field(default_factory=dict)
+
+
+class ImportCommit(Model):
+    """The subset of a preview the manager confirmed (body of ``/setup/import/commit``)."""
+
+    employees: list[CommitEmployee]
+    history_week: list[ImportedShift] = Field(default_factory=list)
+    leave: list[ImportedLeave] = Field(default_factory=list)
+    rules: list[CommitRule] = Field(default_factory=list)
+
+    @model_validator(mode="after")
+    def _keys_known(self) -> ImportCommit:
+        keys = [e.key for e in self.employees]
+        if len(keys) != len(set(keys)):
+            raise ValueError("an employee key appears twice")
+        known = set(keys)
+        refs = [x.employee_key for x in self.history_week]
+        refs += [x.employee_key for x in self.leave]
+        refs += [x.employee_key for x in self.rules]
+        refs += [e.same_as for e in self.employees if e.same_as]
+        if any(e.same_as == e.key for e in self.employees):
+            raise ValueError("an employee can't be the same as itself")
+        targets = {e.key: e.same_as for e in self.employees}
+        if any(e.same_as and targets.get(e.same_as) for e in self.employees):
+            raise ValueError("same_as must point at a row that is not itself merged")
+        missing = sorted({r for r in refs if r not in known})
+        if missing:
+            raise ValueError(f"unknown employee keys: {', '.join(missing)}")
+        return self
+
+
+class ImportResult(Model):
+    created: list[Employee]
+    matched: list[Employee]
+    history_week: HistoryWeek | None = None
+    leave: list[LeaveRecord] = Field(default_factory=list)
+    rules: list[Rule] = Field(default_factory=list)

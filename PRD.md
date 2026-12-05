@@ -326,6 +326,7 @@ A plan for 15 employees × about 26 days is a few hundred small assignments, wel
 GET/PUT            /settings
 POST               /setup/import/excel      body: .xlsx (≤ 1 MB)  → preview { employees, historyWeek, leave, suggestedRules, warnings, skipped }  (nothing saved)
 POST               /setup/import/commit     body: confirmed subset of the preview → created records
+GET                /history                 DELETE /history/{weekStart}   (imported past weeks)
 POST               /employees/bulk          body: [{ name, contractHours }]
 GET/POST           /employees               GET/PUT/DELETE /employees/{id}
 GET                /employees/{id}/leave-balance?year=YYYY

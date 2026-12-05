@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import base64
 import json
 from collections.abc import Iterator
 from dataclasses import dataclass
@@ -34,6 +35,12 @@ def create_table(client: Any, name: str = TABLE) -> None:
     )
 
 
+def _encode(body: Any, raw: bytes | None) -> str | None:
+    if raw is not None:
+        return base64.b64encode(raw).decode()
+    return None if body is None else json.dumps(body)
+
+
 @dataclass
 class Reply:
     status: int
@@ -51,7 +58,7 @@ class Client:
     def __init__(self, svc: api.Services) -> None:
         self.svc = svc
 
-    def call(self, method: str, path: str, body: Any = None) -> Reply:
+    def call(self, method: str, path: str, body: Any = None, *, raw: bytes | None = None) -> Reply:
         raw_path, _, qs = path.partition("?")
         params = dict(p.split("=", 1) for p in qs.split("&")) if qs else None
         event = {
@@ -60,15 +67,15 @@ class Client:
             "rawPath": raw_path,
             "rawQueryString": qs,
             "queryStringParameters": params,
-            "headers": {"content-type": "application/json"},
+            "headers": {"content-type": "application/octet-stream" if raw else "application/json"},
             "requestContext": {
                 "http": {"method": method, "path": raw_path, "sourceIp": "127.0.0.1"},
                 "requestId": "req-1",
                 "stage": "$default",
                 "authorizer": {"jwt": {"claims": {"sub": "manager"}, "scopes": None}},
             },
-            "body": None if body is None else json.dumps(body),
-            "isBase64Encoded": False,
+            "body": _encode(body, raw),
+            "isBase64Encoded": raw is not None,
         }
         out = api.handler(event, cast(LambdaContext, LambdaContextStub()))
         return Reply(out["statusCode"], out.get("body") or "", out.get("headers") or {})
@@ -78,6 +85,10 @@ class Client:
 
     def post(self, path: str, body: Any = None) -> Reply:
         return self.call("POST", path, body if body is not None else {})
+
+    def upload(self, path: str, data: bytes) -> Reply:
+        """POST a binary body the way API Gateway passes it on (base64-encoded)."""
+        return self.call("POST", path, raw=data)
 
     def put(self, path: str, body: Any) -> Reply:
         return self.call("PUT", path, body)

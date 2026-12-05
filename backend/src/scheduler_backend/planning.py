@@ -75,8 +75,10 @@ def solver_input(
     history_from = first - dt.timedelta(days=HISTORY_DAYS)
 
     history: list[Assignment] = []
+    planned: set[dt.date] = set()
     try:
         before = repo.get_plan(previous_month(month))
+        planned = set(month_dates(previous_month(month)))
         history = [
             a.model_copy(update={"locked": False})
             for a in before.assignments
@@ -84,6 +86,13 @@ def solver_input(
         ]
     except NotFoundError:
         pass
+    # Weeks imported from the manager's sheet fill in days no stored plan covers (FR-31).
+    for week in repo.list_history_weeks():
+        history += [
+            a
+            for a in week.assignments
+            if history_from <= a.date < first and a.employee_id in active and a.date not in planned
+        ]
 
     rules = [
         r

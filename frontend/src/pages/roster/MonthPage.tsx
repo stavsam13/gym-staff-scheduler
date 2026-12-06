@@ -26,6 +26,8 @@ export function MonthPage({ today: fixedToday }: { today?: string }) {
   const thisMonth = currentWeek(today).slice(0, 7)
   const month = /^\d{4}-\d{2}$/.test(params.get('month') ?? '') ? params.get('month')! : thisMonth
   const dates = planningDates(month)
+  // the first week still to come: the one to check and publish first
+  const firstWeek = dates.find((d) => d >= currentWeek(today)) ?? dates[0]
   const roster = useRoster(month, dates[0], dates.at(-1)!)
   const data = roster.data
   const plan = data?.plan
@@ -122,6 +124,14 @@ export function MonthPage({ today: fixedToday }: { today?: string }) {
         </div>
       </div>
 
+      {/* the setup ends here: say what the plan is and the one thing to do next */}
+      {params.get('first') && data && (
+        <Notice tone="success" title="Your first plan is ready">
+          The planner filled {monthName(month)}. Check the next week, change what you like, then
+          publish it to the team.{' '}
+          <Link to={`/week?week=${firstWeek}`}>Open the week of {shortDate(firstWeek)}</Link>
+        </Notice>
+      )}
       <JobNotices
         month={month}
         generation={generation}
@@ -175,7 +185,8 @@ export function MonthPage({ today: fixedToday }: { today?: string }) {
       {data === undefined && <QueryState isPending={!roster.error} error={roster.error} />}
       {data && !staffed && (
         <Notice title={`There is no plan for ${monthName(month)} yet.`}>
-          Add your trainers first, on the <Link to="/employees">Employees</Link> page.
+          Start with your trainers: <Link to="/setup">continue the setup</Link>, it takes a few
+          minutes.
         </Notice>
       )}
       {data && (

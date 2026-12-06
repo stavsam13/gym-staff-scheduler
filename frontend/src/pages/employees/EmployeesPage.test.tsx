@@ -57,7 +57,9 @@ describe('Employees list', () => {
     const user = userEvent.setup()
     const { router } = renderApp('/employees')
     expect(await screen.findByText(/No trainers yet/)).toBeDefined()
-    await user.click(screen.getByRole('button', { name: 'Add trainer' }))
+    // with nobody yet, the page offers the ways in instead of a blank list
+    expect(screen.getByRole('button', { name: /Import my Excel sheet/ })).toBeDefined()
+    await user.click(screen.getByRole('button', { name: 'Or add one trainer with all the details' }))
     const form = screen.getByRole('form', { name: 'New trainer' })
     await user.type(within(form).getByLabelText('Name'), 'Alpha')
     await user.selectOptions(within(form).getByLabelText('Hours a day'), '7')

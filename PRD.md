@@ -244,6 +244,8 @@ The manager describes his **staff**, never the schedule: the app produces the sc
 Every step can be skipped and revisited later. The wizard ends on the month view.
 
 **As built (3k):** the wizard lives at `/setup` (the Overview links to it while there are no trainers). A row of numbered steps at the top shows where the manager is; any step can be opened directly, and each one says what is already done (e.g. "4 trainers: …").
+
+**As built (3j5):** a new manager lands on the setup the first time (an empty Overview sends them there once). The setup shows "N of 5 done" with a five-part meter, and opens on the first step not done. Until the first plan exists (in last month, this month or next week's month), the Overview shows a **Finish setting up** card instead of the to-do list, and every other page a thin bar, "Setup 2 of 5 done · Continue: Limitations →". Steps with nothing to count (checking the gym, no limitations, no leave) count as done once the manager moves past them, remembered on the device. Empty Week, Month and Leave pages point to the setup, the empty Employees page offers the same two choices as the setup, and the first plan ends on the Month page with "Your first plan is ready" and a link to the next week. Past weeks can be browsed with the week arrows; a past week that was never planned says so instead of offering to plan it.
 - Step 1 sums up the pre-filled gym in three lines (open hours, shifts by length, rules), each with **Change**.
 - Step 2 offers two clear choices: **Import my Excel sheet** or **Type them in** (the quick-add table).
 - The import preview has numbered sections (trainers, the week itself, leave, limitations we noticed, good to know). Its own Save is the only yellow button until it's saved.

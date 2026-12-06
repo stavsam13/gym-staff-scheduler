@@ -90,7 +90,9 @@ describe('Overview: today and this week (PRD §6.8)', () => {
   })
 
   it('says when nothing is planned yet', async () => {
-    withDb(createDb())
+    // a gym already running: last month has a plan, this one not yet
+    const db = withDb(createDb())
+    db.plans['2027-01'] = [planVersion(db, '2027-01', [], 'edit')]
     renderApp('/')
     expect(await screen.findByText('Today isn’t planned yet.')).toBeDefined()
     expect(within(todo('This week')).getByRole('link', { name: 'Plan it' })).toBeDefined()

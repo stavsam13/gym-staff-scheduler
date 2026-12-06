@@ -4,6 +4,7 @@ import { useAuth } from '../auth/useAuth'
 import { config } from '../config'
 import s from './AppShell.module.css'
 import { MORE_ICON, NAV } from './nav'
+import { SetupBar } from '../pages/setup/SetupStatus'
 
 /** Sidebar on a laptop; top bar + bottom tabs on a phone (PRD §6.8). */
 export function AppShell() {
@@ -58,6 +59,7 @@ export function AppShell() {
       </header>
 
       <main className={s.main}>
+        {user && <SetupBar />}
         <Outlet />
       </main>
 

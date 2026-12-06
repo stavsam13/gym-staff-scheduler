@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router'
 import {
   useEmployees,
@@ -17,9 +17,9 @@ import { Button, ButtonLink, Card, Notice, PageHeader, QueryState } from '../../
 import { ExcelImport } from '../employees/ExcelImport'
 import { QuickAdd } from '../employees/QuickAdd'
 import { useGeneration } from '../roster/useGeneration'
+import { SetupMeter } from './SetupStatus'
+import { markSetup, STEPS, useSetupProgress } from './useSetupProgress'
 import s from './setup.module.css'
-
-const STEPS = ['Your gym', 'Trainers', 'Limitations', 'Leave', 'First plan'] as const
 
 /**
  * §6.9: the one-time setup, step by step. Every step can be skipped and revisited; the
@@ -28,20 +28,36 @@ const STEPS = ['Your gym', 'Trainers', 'Limitations', 'Leave', 'First plan'] as 
 export function SetupPage({ today: fixedToday }: { today?: string }) {
   const [today] = useState(() => fixedToday ?? isoDate(new Date()))
   const [params, setParams] = useSearchParams()
+  const progress = useSetupProgress(today)
+  // a new manager is taken here once; after that the Overview shows the progress
+  useEffect(() => markSetup('opened'), [])
   const asked = Number(params.get('step'))
-  const step = asked >= 1 && asked <= STEPS.length ? asked : 1
+  // coming back without a step: carry on where the manager left off
+  const step =
+    asked >= 1 && asked <= STEPS.length ? asked : progress.finished ? 1 : (progress.next ?? 1)
   const goTo = (n: number) => {
-    setParams(n === 1 ? {} : { step: String(n) }, { replace: true })
+    setParams({ step: String(n) }, { replace: true })
     window.scrollTo?.({ top: 0 })
   }
-  const next = () => goTo(step + 1)
+  // moving past a step counts it as done, also when it was skipped
+  const next = () => {
+    markSetup(step - 1)
+    goTo(step + 1)
+  }
+  if (!progress.ready) return <QueryState isPending error={null} />
 
   return (
     <>
       <PageHeader
         title="Setup"
-        description="Describe your gym and your trainers once. The planner makes the schedule."
+        description="Five short steps, about 15 minutes. Skip anything and come back to it later: the planner makes the schedule."
       />
+      <p className={s.progress}>
+        <span>
+          {progress.count} of {STEPS.length} done
+        </span>
+        <SetupMeter done={progress.done} label="Setup progress" />
+      </p>
       <ol className={s.steps} aria-label="Setup steps">
         {STEPS.map((name, i) => (
           <li key={name}>
@@ -50,14 +66,14 @@ export function SetupPage({ today: fixedToday }: { today?: string }) {
               className={
                 i + 1 === step
                   ? `${s.step} ${s.current}`
-                  : i + 1 < step
+                  : progress.done[i]
                     ? `${s.step} ${s.done}`
                     : s.step
               }
               aria-current={i + 1 === step ? 'step' : undefined}
               onClick={() => goTo(i + 1)}
             >
-              <span className={s.number}>{i + 1 < step ? '✓' : i + 1}</span>
+              <span className={s.number}>{progress.done[i] && i + 1 !== step ? '✓' : i + 1}</span>
               {name}
             </button>
           </li>
@@ -300,7 +316,7 @@ function PlanStep({ today, onBack }: { today: string; onBack: () => void }) {
   const [failed, setFailed] = useState(false)
   // the wizard ends on the month the planner just filled
   const generation = useGeneration(month, (job) => {
-    if (job.status === 'succeeded') navigate(`/month?month=${month}`)
+    if (job.status === 'succeeded') navigate(`/month?month=${month}&first=1`)
     else setFailed(true)
   })
   if (!employees.data || plan.data === undefined)

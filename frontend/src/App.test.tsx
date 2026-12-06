@@ -14,12 +14,18 @@ describe('App', () => {
     expect(await screen.findByText('11 × 8h, 2 × 7h, 2 × 6h')).toBeDefined()
     expect(screen.getByText(/^Mon–Fri 07:00–23:00 · Sat 10:00–18:00/)).toBeDefined()
     expect(await screen.findByRole('link', { name: '15 trainers' })).toBeDefined()
-    expect((await screen.findAllByRole('link', { name: 'Plan it' })).length).toBeGreaterThan(0)
+    // trainers but no plan yet: the setup's next step is the one thing to do
+    expect(await screen.findByRole('link', { name: /^Continue: / })).toBeDefined()
+    expect(screen.queryByRole('link', { name: 'Plan it' })).toBeNull()
   })
 
   it('offers setup when there are no trainers yet', async () => {
     withDb(createDb({ withStaff: false }))
+    const user = userEvent.setup()
     renderApp('/')
+    // the first time, straight to the setup; after that the Overview shows the progress
+    expect(await screen.findByRole('heading', { name: 'Does this look like your gym?' }))
+    await user.click(screen.getAllByRole('link', { name: 'Overview' })[0])
     const start = await screen.findByRole('link', { name: 'Start setup' })
     expect(start.getAttribute('href')).toBe('/setup')
   })

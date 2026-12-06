@@ -11,6 +11,7 @@ import { NewEmployeeForm } from './EmployeeForm'
 import s from './employees.module.css'
 import { ExcelImport } from './ExcelImport'
 import { QuickAdd } from './QuickAdd'
+import setup from '../setup/setup.module.css'
 
 type Panel = 'quick' | 'excel' | 'new' | null
 
@@ -40,19 +41,22 @@ export function EmployeesPage() {
           employees.data
             ? active.length
               ? `${active.length} trainers: ${contractMix(list)}.`
-              : 'No trainers yet. Add them one by one or paste a list.'
+              : 'No trainers yet: import your Excel sheet or type them in.'
             : 'Your trainers and their limitations.'
         }
         actions={
-          <>
-            <Button variant="secondary" onClick={() => setPanel('excel')}>
-              Import from Excel
-            </Button>
-            <Button variant="secondary" onClick={() => setPanel('quick')}>
-              Quick-add several
-            </Button>
-            <Button onClick={() => setPanel('new')}>Add trainer</Button>
-          </>
+          // with nobody yet, the two choices below are the way in
+          (!employees.data || list.length > 0) && (
+            <>
+              <Button variant="secondary" onClick={() => setPanel('excel')}>
+                Import from Excel
+              </Button>
+              <Button variant="secondary" onClick={() => setPanel('quick')}>
+                Quick-add several
+              </Button>
+              <Button onClick={() => setPanel('new')}>Add trainer</Button>
+            </>
+          )
         }
       />
 
@@ -78,7 +82,31 @@ export function EmployeesPage() {
           error={employees.error}
           retry={() => employees.refetch()}
         />
-      ) : list.length === 0 ? null : (
+      ) : list.length === 0 ? (
+        // nobody yet: the two ways in, each with what it does, instead of a blank page
+        !panel && (
+          <>
+          <div className={setup.choices}>
+            <button type="button" className={setup.choice} onClick={() => setPanel('excel')}>
+              <strong>Import my Excel sheet</strong>
+              <span>
+                Upload one of your weekly sheets: we find the trainers, their hours, leave and the
+                week itself. You check it before anything is saved.
+              </span>
+            </button>
+            <button type="button" className={setup.choice} onClick={() => setPanel('quick')}>
+              <strong>Type them in</strong>
+              <span>A name and hours a day per row, or paste a list of names.</span>
+            </button>
+          </div>
+          <p>
+            <Button variant="ghost" onClick={() => setPanel('new')}>
+              Or add one trainer with all the details
+            </Button>
+          </p>
+          </>
+        )
+      ) : (
         <>
           <div className={s.toolbar}>
             <div className={s.search}>

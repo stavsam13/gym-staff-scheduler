@@ -86,8 +86,16 @@ export function WeekPage({ today: fixedToday }: { today?: string }) {
           peakMissing(coverage(d, editor.assignments, slotsFor(d, data.curve, data.overrides))) > 0,
       ).length
     : 0
+  // a week that is over can be looked at (and corrected), but not planned or asked about
+  const past = dates[5] < today
   const showPanel =
-    Boolean(data) && staffed && !planned && !publication && !generation.busy && !editor.dirty
+    Boolean(data) &&
+    staffed &&
+    !past &&
+    !planned &&
+    !publication &&
+    !generation.busy &&
+    !editor.dirty
 
   const go = (patch: Record<string, string | null>) => {
     const next = new URLSearchParams(params)
@@ -196,7 +204,13 @@ export function WeekPage({ today: fixedToday }: { today?: string }) {
         />
       )}
 
-      {data && staffed && plan && (
+      {data && staffed && past && !planned && (
+        <Notice title="This week is over.">
+          It wasn’t planned in the app, so there is nothing to show. Every week you plan here stays
+          here to look back on.
+        </Notice>
+      )}
+      {data && staffed && plan && !past && (
         <RequestsPanel
           key={`requests ${week} ${requestStart?.n ?? ''}`}
           week={week}
@@ -231,7 +245,8 @@ export function WeekPage({ today: fixedToday }: { today?: string }) {
       {data === undefined && <QueryState isPending={!roster.error} error={roster.error} />}
       {data && !staffed && (
         <Notice title="There is no plan for this week yet.">
-          Add your trainers first, on the <Link to="/employees">Employees</Link> page.
+          Start with your trainers: <Link to="/setup">continue the setup</Link>, it takes a few
+          minutes.
         </Notice>
       )}
       {data && (

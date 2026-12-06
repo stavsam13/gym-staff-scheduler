@@ -97,7 +97,8 @@ export function LeavePage({ today: fixedToday }: { today?: string }) {
       />
       {active.length === 0 && (
         <Notice>
-          Add your trainers first, on the <Link to="/employees">Employees</Link> page.
+          Start with your trainers: <Link to="/setup">continue the setup</Link>, it takes a few
+          minutes.
         </Notice>
       )}
       {saved && !draft && (

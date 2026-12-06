@@ -1,8 +1,10 @@
 import { useState } from 'react'
-import { Link } from 'react-router'
+import { Link, Navigate } from 'react-router'
 import { useEmployees, useShiftTypes, useStaffingCurve } from '../api/queries'
-import { ButtonLink, Card, PageHeader, QueryState } from '../ui'
-import { contractMix, longDate, openingHours } from '../lib/format'
+import { Card, PageHeader, QueryState } from '../ui'
+import { contractMix, isoDate, longDate, openingHours } from '../lib/format'
+import { SetupCard } from './setup/SetupStatus'
+import { useSetupProgress } from './setup/useSetupProgress'
 import { TodayCards } from './TodayCards'
 import s from './pages.module.css'
 
@@ -11,9 +13,10 @@ export function Overview({ today: fixedToday }: { today?: Date }) {
   const employees = useEmployees()
   const shiftTypes = useShiftTypes()
   const curve = useStaffingCurve()
+  const setup = useSetupProgress(isoDate(today))
 
   const error = employees.error ?? shiftTypes.error ?? curve.error
-  if (!employees.data || !shiftTypes.data || !curve.data) {
+  if (!employees.data || !shiftTypes.data || !curve.data || !setup.ready) {
     return (
       <>
         <PageHeader title="Overview" description={longDate(today)} />
@@ -31,22 +34,15 @@ export function Overview({ today: fixedToday }: { today?: Date }) {
   }
 
   const active = employees.data.filter((e) => e.active !== false)
+  // a new manager starts on the setup itself, the first time only
+  if (!active.length && setup.neverOpened) return <Navigate to="/setup" replace />
   return (
     <>
       <PageHeader title="Overview" description={longDate(today)} />
       <div className={s.stack}>
-        {active.length === 0 ? (
-          <Card>
-            <h2>Set up the gym</h2>
-            <p>
-              Add your trainers (type them in or import one of your weekly Excel sheets), then
-              generate the first month. It takes about 15 minutes.
-            </p>
-            <ButtonLink to="/setup">Start setup</ButtonLink>
-          </Card>
-        ) : (
-          <TodayCards today={today} />
-        )}
+        {!setup.finished && <SetupCard progress={setup} />}
+        {/* until the first plan, the setup card is the one thing to do */}
+        {setup.finished && <TodayCards today={today} />}
         {active.length > 0 && (
           <Card>
             <span className={s.label}>Your gym</span>

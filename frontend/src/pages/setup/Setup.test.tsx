@@ -21,8 +21,9 @@ describe('First-run setup (§6.9)', () => {
   it('sets up an empty gym from the Excel sheet and makes the first plan', async () => {
     const db = withDb(createDb({ withStaff: false }))
     const user = userEvent.setup()
+    // a new manager starts on the setup itself
     renderApp('/')
-    await user.click(await screen.findByRole('link', { name: 'Start setup' }))
+    expect(await screen.findByText('0 of 5 done')).toBeDefined()
 
     // 1. the pre-filled gym
     expect(await screen.findByRole('heading', { name: 'Does this look like your gym?' }))
@@ -69,6 +70,34 @@ describe('First-run setup (§6.9)', () => {
       await screen.findByRole('table', { name: 'Roster for February 2027' }, { timeout: 5000 }),
     ).toBeDefined()
     expect(db.plans['2027-02']).toHaveLength(1)
+    // the setup ends by saying what to do next, and its progress bar is gone
+    expect(screen.getByText('Your first plan is ready')).toBeDefined()
+    expect(screen.getByRole('link', { name: /^Open the week of / })).toBeDefined()
+    expect(screen.queryByRole('complementary', { name: 'Setup progress' })).toBeNull()
+  })
+
+  it('keeps the progress on every page until the first plan, and picks up where it stopped', async () => {
+    withDb(createDb())
+    const user = userEvent.setup()
+    renderApp('/setup')
+    // trainers are in already: 1 of 5, and the setup opens on the first step not done
+    expect(await screen.findByText('1 of 5 done')).toBeDefined()
+    await user.click(await screen.findByRole('button', { name: 'Looks right' }))
+    expect(await screen.findByText('2 of 5 done')).toBeDefined()
+    await user.click(await screen.findByRole('button', { name: 'Next' }))
+    expect(await screen.findByRole('heading', { name: /Can anyone not work/ })).toBeDefined()
+
+    // off to change something elsewhere: the bar leads back to the next step
+    await user.click(screen.getAllByRole('link', { name: 'Leave' })[0])
+    const bar = await screen.findByRole('complementary', { name: 'Setup progress' })
+    expect(within(bar).getByText(/2 of 5 done/)).toBeDefined()
+    await user.click(within(bar).getByRole('link', { name: 'Continue: Limitations →' }))
+    expect(await screen.findByRole('heading', { name: /Can anyone not work/ })).toBeDefined()
+
+    // the Overview shows the same progress instead of the to-do list
+    await user.click(screen.getAllByRole('link', { name: 'Overview' })[0])
+    expect(await screen.findByRole('heading', { name: 'Finish setting up' })).toBeDefined()
+    expect(screen.getByRole('link', { name: 'Continue: Limitations' })).toBeDefined()
   })
 
   it('lets every step be skipped and revisited', async () => {

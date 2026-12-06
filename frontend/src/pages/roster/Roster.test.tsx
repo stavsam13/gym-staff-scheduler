@@ -147,6 +147,11 @@ describe('Month and Week views', () => {
     await user.click(screen.getByRole('button', { name: 'Previous week' }))
     expect(await screen.findByRole('heading', { name: '01/02–06/02/2027' })).toBeDefined()
     expect(await screen.findByText('Published v1 · 06/02')).toBeDefined()
+    // further back: a week that is over and was never planned isn't offered for planning
+    await user.click(screen.getByRole('button', { name: 'Previous week' }))
+    expect(await screen.findByRole('heading', { name: '25/01–30/01/2027' })).toBeDefined()
+    expect(await screen.findByText('This week is over.')).toBeDefined()
+    expect(screen.queryByRole('heading', { name: 'Plan this week' })).toBeNull()
 
     await user.click(screen.getByRole('button', { name: 'This week' }))
     await user.click(screen.getByRole('button', { name: 'Next week' }))

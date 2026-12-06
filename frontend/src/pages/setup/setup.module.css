@@ -164,3 +164,101 @@
     font-size: 0;
   }
 }
+
+/* 3j5: setup progress on the Overview and on every other page */
+.meter {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 4px;
+  width: 100%;
+  max-width: 320px;
+}
+
+.meter > span {
+  height: 6px;
+  border-radius: 3px;
+  background: var(--color-surface-3);
+}
+
+.meter > .meterDone {
+  background: var(--color-accent);
+}
+
+.status {
+  gap: var(--space-3);
+}
+
+.status h2,
+.status p {
+  margin: 0;
+}
+
+.checklist {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-4);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.checklist li {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.checklist a {
+  color: var(--color-text);
+}
+
+.checkDone a {
+  color: var(--color-text-dim);
+}
+
+.checkDone .number {
+  background: color-mix(in srgb, var(--color-success) 30%, transparent);
+  color: var(--color-success);
+}
+
+.bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-4);
+  margin-bottom: var(--space-4);
+  padding: var(--space-2) var(--space-4);
+  border: 1px solid var(--color-line-strong);
+  border-left: 3px solid var(--color-accent);
+  border-radius: var(--radius);
+  background: var(--color-surface);
+  font-size: 14px;
+}
+
+.bar .meter {
+  flex: 1 1 120px;
+  max-width: 200px;
+}
+
+.bar a {
+  margin-left: auto;
+  color: var(--color-text);
+  font-weight: 600;
+  text-decoration-color: var(--color-accent);
+  text-decoration-thickness: 2px;
+  text-underline-offset: 4px;
+}
+
+.progress {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-4);
+  margin: 0 0 var(--space-3);
+  color: var(--color-text-dim);
+  font-size: 14px;
+}
+
+.progress .meter {
+  flex: 1 1 160px;
+}

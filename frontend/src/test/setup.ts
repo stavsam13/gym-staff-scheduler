@@ -9,6 +9,8 @@ beforeAll(() => {
 })
 beforeEach(() => {
   withDb()
+  // tips and setup progress are remembered on the device: every test starts fresh
+  window.localStorage.clear()
 })
 afterEach(() => cleanup())
 afterAll(() => server.close())

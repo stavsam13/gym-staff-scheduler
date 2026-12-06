@@ -186,7 +186,8 @@ describe('Limitations tab', () => {
     expect(db.rules[0]).toMatchObject({ employeeId: 'e02', params: { otherEmployeeId: 'e03' } })
 
     await user.click(screen.getByRole('link', { name: '← All trainers' }))
-    await user.click(await screen.findByRole('link', { name: 'Limitations of Fotis' }))
+    await user.click(await screen.findByRole('link', { name: 'Fotis' }))
+    await user.click(await screen.findByRole('tab', { name: /^Limitations/ }))
     const others = await screen.findByRole('list', { name: 'Limitations from others' })
     expect(within(others).getByText('Daphne: not with Fotis')).toBeDefined()
   })

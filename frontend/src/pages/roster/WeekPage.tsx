@@ -3,7 +3,7 @@ import { Link, useSearchParams } from 'react-router'
 import { isoDate, monthName, shortDate } from '../../lib/format'
 import { plannedWeeks } from '../../lib/lastWeek'
 import { weekdayOf } from '../../lib/leave'
-import { addDays, currentWeek, weekDates } from '../../lib/roster'
+import { addDays, coverage, currentWeek, peakMissing, slotsFor, weekDates } from '../../lib/roster'
 import { useSwipe } from '../../lib/useSwipe'
 import { Button, Notice, PageHeader, QueryState } from '../../ui'
 import type { Compare } from './useDiff'
@@ -78,6 +78,14 @@ export function WeekPage({ today: fixedToday }: { today?: string }) {
   const planned = plannedWeeks(editor.assignments).has(week)
   const staffed = roster.employees?.some((e) => e.active !== false) ?? false
   const status = weekState(publication, planned, editor.assignments, editor.dirty)
+  // days still below the minimum: fixing them comes before publishing, so Publish isn't yellow
+  const gaps = data
+    ? dates.filter(
+        (d) =>
+          d >= today &&
+          peakMissing(coverage(d, editor.assignments, slotsFor(d, data.curve, data.overrides))) > 0,
+      ).length
+    : 0
   const showPanel =
     Boolean(data) && staffed && !planned && !publication && !generation.busy && !editor.dirty
 
@@ -138,7 +146,7 @@ export function WeekPage({ today: fixedToday }: { today?: string }) {
           </Button>
           {data && planned && (
             <Button
-              variant={status.upToDate ? 'secondary' : 'primary'}
+              variant={status.upToDate || gaps ? 'secondary' : 'primary'}
               className={s.navWide}
               onClick={() =>
                 document
@@ -258,6 +266,7 @@ export function WeekPage({ today: fixedToday }: { today?: string }) {
           data={data}
           assignments={editor.assignments}
           dirty={editor.dirty}
+          gaps={gaps}
           problems={
             (editor.violations ?? data.plan.result?.violations ?? []).filter(
               (v) => v.severity === 'hard' && (!v.date || dates.includes(v.date)),

@@ -105,16 +105,6 @@ export function QueryState({
   return isPending ? <Spinner /> : null
 }
 
-/** Placeholder for a page that a later Phase 3 job builds. */
-export function ComingSoon({ job, children }: { job: string; children: ReactNode }) {
-  return (
-    <Card className={s.soon}>
-      <span className={s.tag}>Coming in {job}</span>
-      {children}
-    </Card>
-  )
-}
-
 /** A small label next to a name: "Inactive", "Must"… */
 export function Badge({
   tone = 'neutral',
@@ -127,15 +117,5 @@ export function Badge({
     <span className={[s.badge, tone !== 'neutral' && s[`badge-${tone}`]].filter(Boolean).join(' ')}>
       {children}
     </span>
-  )
-}
-
-export function BulletList({ items }: { items: ReactNode[] }) {
-  return (
-    <ul className={s.list}>
-      {items.map((item, i) => (
-        <li key={i}>{item}</li>
-      ))}
-    </ul>
   )
 }

@@ -30,6 +30,7 @@ export function PublishPanel({
   assignments,
   dirty,
   problems,
+  gaps = 0,
 }: {
   month: string
   week: string
@@ -39,6 +40,8 @@ export function PublishPanel({
   dirty: boolean
   /** Hard rules the week breaks. */
   problems: number
+  /** Days still to come that are below the minimum. */
+  gaps?: number
 }) {
   const versions = data.publications
     .filter((p) => p.weekStart === week)
@@ -85,15 +88,25 @@ export function PublishPanel({
                 ? `Version ${latest.version}, published ${publishedWhen(latest)}. The team has the latest plan.`
                 : `Version ${latest.version} was published ${publishedWhen(latest)}. The plan has changed since: publish again so the team gets the changes.`}
           </p>
+          {gaps > 0 && !upToDate && (
+            <p className={s.missing}>
+              {gaps === 1 ? 'One day is' : `${gaps} days are`} still below the minimum: see the
+              warnings above first.
+            </p>
+          )}
         </div>
         {!upToDate && (
           <div className={s.planActions}>
-            <Button onClick={() => void doPublish()} disabled={dirty || publish.isPending}>
+            <Button
+              variant={gaps ? 'secondary' : undefined}
+              onClick={() => void doPublish()}
+              disabled={dirty || publish.isPending}
+            >
               {publish.isPending
                 ? 'Publishing…'
                 : latest
                   ? `Publish version ${latest.version + 1}`
-                  : problems
+                  : problems || gaps
                     ? 'Publish anyway'
                     : 'Publish this week'}
             </Button>

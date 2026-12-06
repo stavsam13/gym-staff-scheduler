@@ -290,16 +290,9 @@ export function planVersion(
   createdAt = new Date().toISOString(),
 ): PlanVersion {
   const check = fakeCheck(db, month, assignments)
-  const short = new Set(check.shortfalls.map((s) => s.date)).size
+  // the warnings list the short days already: the note only says where the plan came from
   const explanations =
-    source === 'edit'
-      ? []
-      : [
-          'Made by the mock API’s simple fill, not the real planner.',
-          short
-            ? `${short} ${short === 1 ? 'day is' : 'days are'} below the minimum for at least one hour.`
-            : 'Every hour has its minimum.',
-        ]
+    source === 'edit' ? [] : ['Made by the mock API’s simple fill, not the real planner.']
   return {
     month,
     version: (db.plans[month]?.at(-1)?.version ?? 0) + 1,

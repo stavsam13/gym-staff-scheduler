@@ -55,8 +55,12 @@ describe('Overview: today and this week (PRD §6.8)', () => {
     ]
     renderApp('/')
     const row = await screen.findByRole('listitem', { name: 'This week' })
-    expect(within(row).getByText(/^Below the minimum: Tue 02\/02, Wed 03\/02/)).toBeDefined()
-    expect(within(row).getByRole('link', { name: 'Fix' })).toHaveProperty(
+    // what to find, in people and hours, and the gap comes before publishing
+    expect(
+      within(row).getByText(/^Tue 02\/02: \d trainers short 07–.*\(and Wed 03\/02/),
+    ).toBeDefined()
+    expect(within(row).queryByRole('link', { name: 'Publish' })).toBeNull()
+    expect(within(row).getByRole('link', { name: 'Fix Tue 02/02' })).toHaveProperty(
       'href',
       expect.stringContaining('/week?week=2027-02-01&day=2027-02-02'),
     )

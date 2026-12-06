@@ -85,6 +85,7 @@ export function EmployeesPage() {
               <TextField
                 label="Find a trainer"
                 type="search"
+                placeholder="Type a name"
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
               />
@@ -143,13 +144,16 @@ function EmployeeRow({
       <span className={s.limits} title={limits.join(' · ') || undefined}>
         {limits.join(' · ')}
       </span>
-      <Link
-        to={`/employees/${e.id}?tab=limitations`}
-        className={`${s.small} ${s.aboveRow}`}
-        aria-label={`Limitations of ${e.name}`}
-      >
-        {limits.length ? 'Edit limitations' : '+ Limitation'}
-      </Link>
+      {/* most trainers have none: their row opens the page where one can be added */}
+      {limits.length > 0 && (
+        <Link
+          to={`/employees/${e.id}?tab=limitations`}
+          className={`${s.small} ${s.aboveRow}`}
+          aria-label={`Limitations of ${e.name}`}
+        >
+          Edit limitations
+        </Link>
+      )}
     </li>
   )
 }

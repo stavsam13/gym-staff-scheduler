@@ -104,11 +104,13 @@ describe('Month and Week views', () => {
     const user = userEvent.setup()
     renderApp('/month')
     const coverage = await screen.findByRole('button', {
-      name: 'Coverage Mon 01/02: 90 trainer-hours short',
+      name: /^Coverage Mon 01\/02: \d trainers? short 07–/,
     })
     await user.click(coverage)
     const day = screen.getByRole('region', { name: 'Monday 01/02/2027 hour by hour' })
-    expect(within(day).getByText('90 trainer-hours short of the minimum.')).toBeDefined()
+    expect(
+      within(day).getByText(/^\d trainers? short 07–\d\d(, \d short \d\d–\d\d)*\.$/),
+    ).toBeDefined()
     const first = within(day).getByRole('rowheader', { name: '07:00–08:00' }).closest('tr')!
     expect([...first.querySelectorAll('td')].map((td) => td.textContent)).toEqual([
       '3',

@@ -2,7 +2,7 @@ import type { Violation } from '../../api/types.gen'
 import { shortDate, WEEKDAYS } from '../../lib/format'
 import { weekdayOf } from '../../lib/leave'
 import { plannedWeeks } from '../../lib/lastWeek'
-import { coverage, missingHours, mondayOf, slotsFor } from '../../lib/roster'
+import { coverage, gapText, mondayOf, slotsFor } from '../../lib/roster'
 import { Button } from '../../ui'
 import type { RosterData } from './plan'
 import s from './roster.module.css'
@@ -44,9 +44,9 @@ export function PlanWarnings({
     .filter((d) => planned.has(mondayOf(d)))
     .map((d) => ({
       date: d,
-      missing: missingHours(coverage(d, assignments, slotsFor(d, data.curve, data.overrides))),
+      gaps: gapText(coverage(d, assignments, slotsFor(d, data.curve, data.overrides))),
     }))
-    .filter((d) => d.missing > 0)
+    .filter((d) => d.gaps)
   // the planner's notes describe the saved version, not unsaved edits
   // and only make sense next to a plan: none for weeks not planned yet
   const notes = edited || !anyPlanned ? [] : (data.plan.result?.explanations ?? [])
@@ -100,12 +100,10 @@ export function PlanWarnings({
                 <button type="button" className={s.linkButton} onClick={() => onShowDay(d.date)}>
                   {day(d.date)}
                 </button>{' '}
-                <span className={s.missing}>
-                  {d.missing} trainer-{d.missing === 1 ? 'hour' : 'hours'} short
-                </span>
+                <span className={s.missing}>{d.gaps}</span>
                 {onFindCover && (
                   <Button
-                    variant="ghost"
+                    variant="secondary"
                     aria-label={`Find someone for ${day(d.date)}`}
                     onClick={() => onFindCover(d.date)}
                   >

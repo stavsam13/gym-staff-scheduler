@@ -9,7 +9,8 @@ import {
   mondayOf,
   cellOf,
   coverage,
-  missingHours,
+  gapText,
+  peakMissing,
   shiftLabel,
   slotsFor,
   totalsOf,
@@ -140,7 +141,7 @@ export function RosterGrid({
   for (const date of dates)
     if (
       isPlanned(date) &&
-      missingHours(coverage(date, plan.assignments, slotsFor(date, data.curve, data.overrides)))
+      peakMissing(coverage(date, plan.assignments, slotsFor(date, data.curve, data.overrides)))
     )
       legend.add('short')
 
@@ -350,7 +351,8 @@ export function RosterGrid({
               </th>
               {dates.map((date) => {
                 const slots = slotsFor(date, data.curve, data.overrides)
-                const missing = missingHours(coverage(date, plan.assignments, slots))
+                const hours = coverage(date, plan.assignments, slots)
+                const missing = peakMissing(hours)
                 const day = `${WEEKDAYS[weekdayOf(date)]} ${shortDate(date)}`
                 const unplanned = slots.length > 0 && !isPlanned(date)
                 const state = !slots.length
@@ -358,7 +360,7 @@ export function RosterGrid({
                   : unplanned
                     ? 'not planned yet'
                     : missing
-                      ? `${missing} trainer-${missing === 1 ? 'hour' : 'hours'} short`
+                      ? gapText(hours)
                       : 'every hour covered'
                 return (
                   <td key={date} className={dayClass(date)}>
@@ -484,7 +486,8 @@ export function RosterLegend({ show }: { show: Set<LegendItem> }) {
     [
       'short',
       <>
-        <span className={`${s.chip} ${s.short}`}>−5</span> trainer-hours short that day
+        <span className={`${s.chip} ${s.short}`}>−1</span> trainers short at the busiest moment
+        (press it for the hours)
       </>,
     ],
     [

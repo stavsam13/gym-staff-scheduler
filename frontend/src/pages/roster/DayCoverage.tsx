@@ -1,6 +1,6 @@
 import type { Employee } from '../../api/types.gen'
 import { hour, longDate } from '../../lib/format'
-import { coverage, missingHours, slotsFor } from '../../lib/roster'
+import { coverage, gapText, missingHours, slotsFor } from '../../lib/roster'
 import { Button } from '../../ui'
 import type { RosterData } from './plan'
 import s from './roster.module.css'
@@ -33,7 +33,7 @@ export function DayCoverage({
             {!slots.length
               ? 'The gym is closed.'
               : missing
-                ? `${missing} trainer-${missing === 1 ? 'hour' : 'hours'} short of the minimum.`
+                ? `${gapText(hours)}.`
                 : 'Every hour has its minimum.'}
           </p>
         </div>

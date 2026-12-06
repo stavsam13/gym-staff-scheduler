@@ -96,6 +96,34 @@ export function coverage(date: string, assignments: Assignment[], slots: Slot[])
 export const missingHours = (hours: HourCoverage[]) =>
   hours.reduce((sum, h) => sum + Math.max(0, h.required - h.onDuty.length), 0)
 
+/** The most trainers missing at the same time: what the manager has to find. */
+export const peakMissing = (hours: HourCoverage[]) =>
+  Math.max(0, ...hours.map((h) => h.required - h.onDuty.length))
+
+const hh = (hour: number) => String(hour).padStart(2, '0')
+
+/**
+ * The gaps of a day as a manager reads them: "1 trainer short 10–18", or
+ * "1 trainer short 07–09, 2 short 18–20". Empty when every hour has its minimum.
+ */
+export function gapText(hours: HourCoverage[]): string {
+  const gaps: { from: number; to: number; missing: number }[] = []
+  for (const h of hours) {
+    const missing = h.required - h.onDuty.length
+    const last = gaps.at(-1)
+    if (missing <= 0) continue
+    if (last && last.to === h.hour && last.missing === missing) last.to = h.hour + 1
+    else gaps.push({ from: h.hour, to: h.hour + 1, missing })
+  }
+  return gaps
+    .map(
+      (g, i) =>
+        `${g.missing}${i ? '' : g.missing === 1 ? ' trainer' : ' trainers'} short ` +
+        `${hh(g.from)}–${hh(g.to)}`,
+    )
+    .join(', ')
+}
+
 export type Cell =
   | { kind: 'shift'; assignment: Assignment }
   | { kind: 'leave'; leave: LeaveRecord }

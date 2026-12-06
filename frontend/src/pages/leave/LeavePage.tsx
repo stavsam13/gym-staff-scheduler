@@ -386,6 +386,12 @@ function Balances({
     return e.active !== false || (b && Object.values(b.byType).some(Boolean))
   })
   const anyAllowance = rows.some((e) => byId.get(e.id)?.allowance !== null)
+  // with no allowances yet, a row of dashes and zeros says nothing: list who took leave
+  const tookLeave = (id: string) => {
+    const b = byId.get(id)
+    return Boolean(b && (b.used || Object.values(b.byType).some(Boolean)))
+  }
+  const listed = anyAllowance ? rows : rows.filter((e) => tookLeave(e.id))
   const missing = rows.filter((e) => e.active !== false && byId.get(e.id)?.allowance == null)
   return (
     <section className={s.section} aria-labelledby="balances-title">
@@ -401,54 +407,60 @@ function Balances({
         <QueryState isPending={!balances.error} error={balances.error} />
       ) : (
         <>
-          <div className={s.tableWrap}>
-            <table className={s.balances} aria-label={`Leave balances ${year}`}>
-              <thead>
-                <tr>
-                  <th scope="col">Trainer</th>
-                  <th scope="col">Allowance</th>
-                  <th scope="col">Annual used</th>
-                  <th scope="col">Left</th>
-                  <th scope="col">Sick</th>
-                  <th scope="col">Other</th>
-                </tr>
-              </thead>
-              <tbody>
-                {rows.map((e) => {
-                  const b = byId.get(e.id)
-                  if (!b) return null
-                  return (
-                    <tr key={e.id}>
-                      <th scope="row">
-                        <Link to={`/employees/${e.id}`}>{e.name}</Link>
-                      </th>
-                      <td>
-                        {/* nobody has one yet: the form above sets them all at once */}
-                        {b.allowance ??
-                          (anyAllowance ? (
-                            <Link
-                              to={`/employees/${e.id}`}
-                              className={s.setLink}
-                              aria-label={`Set ${e.name}’s allowance`}
-                            >
-                              Set
-                            </Link>
-                          ) : (
-                            '–'
-                          ))}
-                      </td>
-                      <td>{b.used}</td>
-                      <td className={b.remaining !== null && b.remaining < 0 ? s.over : undefined}>
-                        {b.remaining ?? '–'}
-                      </td>
-                      <td>{b.byType.sick ?? 0}</td>
-                      <td>{b.byType.other ?? 0}</td>
-                    </tr>
-                  )
-                })}
-              </tbody>
-            </table>
-          </div>
+          {listed.length === 0 ? (
+            <p className={s.dim}>Nobody has taken leave in {year} yet.</p>
+          ) : (
+            <div className={s.tableWrap}>
+              <table className={s.balances} aria-label={`Leave balances ${year}`}>
+                <thead>
+                  <tr>
+                    <th scope="col">Trainer</th>
+                    {anyAllowance && <th scope="col">Allowance</th>}
+                    <th scope="col">Annual used</th>
+                    {anyAllowance && <th scope="col">Left</th>}
+                    <th scope="col">Sick</th>
+                    <th scope="col">Other</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {listed.map((e) => {
+                    const b = byId.get(e.id)
+                    if (!b) return null
+                    return (
+                      <tr key={e.id}>
+                        <th scope="row">
+                          <Link to={`/employees/${e.id}`}>{e.name}</Link>
+                        </th>
+                        {anyAllowance && (
+                          <td>
+                            {b.allowance ?? (
+                              <Link
+                                to={`/employees/${e.id}`}
+                                className={s.setLink}
+                                aria-label={`Set ${e.name}’s allowance`}
+                              >
+                                Set
+                              </Link>
+                            )}
+                          </td>
+                        )}
+                        <td>{b.used}</td>
+                        {anyAllowance && (
+                          <td
+                            className={b.remaining !== null && b.remaining < 0 ? s.over : undefined}
+                          >
+                            {b.remaining ?? '–'}
+                          </td>
+                        )}
+                        <td>{b.byType.sick ?? 0}</td>
+                        <td>{b.byType.other ?? 0}</td>
+                      </tr>
+                    )
+                  })}
+                </tbody>
+              </table>
+            </div>
+          )}
           <p className={s.dimNote}>
             Days counted {basis === 5 ? 'Monday to Friday' : 'Monday to Saturday'} (change it in
             Settings); public holidays inside leave don’t count. Only annual leave uses the

@@ -228,6 +228,8 @@ Full month planning is designed for the laptop. On the phone it works, but it's 
 
 How it's built (3j): the Overview opens with three cards. **Today** lists who works in the morning and the evening, who is on leave or away, and whether every hour has its minimum. **This week** says whether the week is planned, shared, or changed since it was shared. **This month** shows how many weeks are planned. On a phone the Week grid fits the screen without scrolling sideways: the hours column is hidden and the icons shrink. The cell editor opens as a sheet above the bottom bar. A swipe left or right on the grid moves to the next or previous week; a swipe that starts on a form control or on the edit sheet is ignored.
 
+As built (3j4): a gap comes before sharing. Gaps are written as people and hours ("1 trainer short 10–18"), not trainer-hours, and the coverage row shows the most trainers missing at once. When a week still to come has a gap, its to-do row's one button is **Fix Sat 12/12**, and the Week page's Publish buttons turn grey and say **Publish anyway** (publishing still works). Text actions are underlined so they read as buttons. Rows that say nothing are left out: the Employees list shows limitations only for trainers who have any, and leave balances list only who took leave until an allowance is set.
+
 ### 6.9 First-run setup and Excel import
 The manager describes his **staff**, never the schedule: the app produces the schedule. Setup happens **once**, takes about 10–15 minutes, and is guided by a wizard shown while there are no employees.
 

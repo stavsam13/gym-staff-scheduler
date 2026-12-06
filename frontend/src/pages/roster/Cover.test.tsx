@@ -105,7 +105,7 @@ describe('Who can cover? (FR-21)', () => {
     const user = userEvent.setup()
     renderApp('/week?week=2027-02-01')
     await user.click(
-      await screen.findByRole('button', { name: /^Coverage Wed 03\/02: \d+ trainer-hours short/ }),
+      await screen.findByRole('button', { name: /^Coverage Wed 03\/02: \d trainers? short/ }),
     )
     await user.click(screen.getByRole('button', { name: 'Find someone' }))
     const panel = screen.getByRole('region', { name: /^Who can work Wed 03\/02/ })

@@ -4,7 +4,9 @@ import {
   cellOf,
   coverage,
   currentWeek,
+  gapText,
   missingHours,
+  peakMissing,
   mondaysOf,
   planningDates,
   shiftLabel,
@@ -78,5 +80,26 @@ describe('roster', () => {
     expect(cellOf('e2', '2027-02-01', shifts, leave, rules).kind).toBe('away')
     expect(cellOf('e2', '2027-02-02', shifts, leave, rules).kind).toBe('off')
     expect(totalsOf('e1', ['2027-02-02'], shifts)).toEqual({ hours: 8, days: 1 })
+  })
+})
+
+describe('gapText', () => {
+  const hour = (h: number, required: number, onDuty: number) => ({
+    hour: h,
+    required,
+    priority: 'normal' as const,
+    onDuty: Array.from({ length: onDuty }, (_, i) => `e${i}`),
+  })
+
+  it('says how many trainers are missing and when, in one stretch per gap', () => {
+    const day = [hour(9, 2, 2), hour(10, 3, 2), hour(11, 3, 2), hour(18, 4, 2), hour(19, 4, 2)]
+    expect(gapText(day)).toBe('1 trainer short 10–12, 2 short 18–20')
+    expect(peakMissing(day)).toBe(2)
+    expect(missingHours(day)).toBe(6)
+  })
+
+  it('is empty when every hour has its minimum', () => {
+    expect(gapText([hour(9, 2, 3)])).toBe('')
+    expect(peakMissing([hour(9, 2, 3)])).toBe(0)
   })
 })

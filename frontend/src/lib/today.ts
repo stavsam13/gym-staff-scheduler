@@ -10,7 +10,7 @@ import type {
   Rule,
   Slot,
 } from '../api/types.gen'
-import { cellOf, coverage, missingHours, slotsFor } from './roster'
+import { cellOf, coverage, gapText, slotsFor } from './roster'
 import { minutesOf } from './staffing'
 
 export interface Today {
@@ -20,8 +20,8 @@ export interface Today {
   nights: { name: string; shift: Assignment }[]
   /** On leave or away today. */
   off: { name: string; why: 'leave' | 'away' }[]
-  /** Missing trainer-hours today (0: every hour has its minimum). */
-  short: number
+  /** Today's gaps, e.g. "1 trainer short 10–18" (empty: every hour has its minimum). */
+  short: string
 }
 
 export function todayOf(
@@ -53,6 +53,6 @@ export function todayOf(
     mornings: shifts.filter((s) => minutesOf(s.shift.start) < 12 * 60),
     nights: shifts.filter((s) => minutesOf(s.shift.start) >= 12 * 60),
     off,
-    short: shifts.length ? missingHours(coverage(date, ctx.assignments, slots)) : 0,
+    short: shifts.length ? gapText(coverage(date, ctx.assignments, slots)) : '',
   }
 }

@@ -6,7 +6,7 @@ import {
   addDays,
   coverage,
   currentWeek,
-  missingHours,
+  gapText,
   mondaysOf,
   planningDates,
   shiftLabel,
@@ -74,11 +74,7 @@ export function TodayCards({ today }: { today: Date }) {
           <p>Today isn’t planned yet.</p>
         ) : (
           <>
-            <p className={t.short ? s.warn : s.ok}>
-              {t.short
-                ? `${t.short} trainer-${t.short === 1 ? 'hour' : 'hours'} short`
-                : '✓ Every hour has its minimum'}
-            </p>
+            <p className={t.short ? s.warn : s.ok}>{t.short || '✓ Every hour has its minimum'}</p>
             <div className={hasMorning && hasEvening ? s.shifts : undefined}>
               {hasMorning && column('Morning', t.mornings)}
               {hasEvening && column('Evening', t.nights)}
@@ -142,13 +138,9 @@ function WeekTodo({
   const pub = latestPublications(data.publications).get(week)
   const changes = pub ? unshared(pub, assignments).length : 0
   // days still to come that are below the minimum: past days can't be fixed
-  const short = planned
-    ? dates.filter(
-        (d) =>
-          d >= today &&
-          missingHours(coverage(d, assignments, slotsFor(d, data.curve, data.overrides))) > 0,
-      )
-    : []
+  const gapsOn = (d: string) =>
+    gapText(coverage(d, assignments, slotsFor(d, data.curve, data.overrides)))
+  const short = planned ? dates.filter((d) => d >= today && gapsOn(d)) : []
   const link = `/week?week=${week}`
   // on the week's last day, next week is the one that matters: no yellow button here
   const ending = today >= dates[5]
@@ -166,6 +158,8 @@ function WeekTodo({
             true,
           ]
         : ['✓ Shared with the team', 'Open', link, false]
+  // a gap comes before sharing: fix it first, publishing stays one click away on the week
+  const fix = short.length > 0 && !ending
 
   return (
     <li aria-label={label}>
@@ -176,16 +170,18 @@ function WeekTodo({
         <span className={urgent ? undefined : s.ok}>{status}</span>
         {short.length > 0 && (
           <span className={s.warn}>
-            Below the minimum: {short.map(day).join(', ')}{' '}
-            <ButtonLink variant="ghost" to={`${link}&day=${short[0]}`}>
-              Fix
-            </ButtonLink>
+            {day(short[0])}: {gapsOn(short[0])}
+            {short.length > 1 && ` (and ${short.slice(1).map(day).join(', ')})`}
           </span>
         )}
       </div>
-      <ButtonLink variant={urgent && !ending ? 'primary' : 'secondary'} to={to}>
-        {action}
-      </ButtonLink>
+      {fix ? (
+        <ButtonLink to={`${link}&day=${short[0]}`}>Fix {day(short[0])}</ButtonLink>
+      ) : (
+        <ButtonLink variant={urgent && !ending ? 'primary' : 'secondary'} to={to}>
+          {action}
+        </ButtonLink>
+      )}
     </li>
   )
 }

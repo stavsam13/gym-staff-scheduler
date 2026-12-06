@@ -241,6 +241,13 @@ The manager describes his **staff**, never the schedule: the app produces the sc
 
 Every step can be skipped and revisited later. The wizard ends on the month view.
 
+**As built (3k):** the wizard lives at `/setup` (the Overview links to it while there are no trainers). A row of numbered steps at the top shows where the manager is; any step can be opened directly, and each one says what is already done (e.g. "4 trainers: …").
+- Step 1 sums up the pre-filled gym in three lines (open hours, shifts by length, rules), each with **Change**.
+- Step 2 offers two clear choices: **Import my Excel sheet** or **Type them in** (the quick-add table).
+- The import preview has numbered sections (trainers, the week itself, leave, limitations we noticed, good to know). Its own Save is the only yellow button until it's saved.
+
+The same import is on the Employees page (**Import from Excel**). In demo mode, any file gives the preview of a made-up week with fake names.
+
 - FR-30: **Bulk quick-add:** the trainers table accepts many rows at once. Only name and contract hours are required.
 - FR-31: **Import from Excel** (optional, setup and Employees page). The manager uploads one of his existing weekly sheets in the current layout:
   - one block per weekday, with the date in the header

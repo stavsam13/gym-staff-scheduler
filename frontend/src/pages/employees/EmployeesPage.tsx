@@ -9,9 +9,10 @@ import { Badge, Button, Card, PageHeader, QueryState } from '../../ui'
 import { TextField, Toggle } from '../../ui/forms'
 import { NewEmployeeForm } from './EmployeeForm'
 import s from './employees.module.css'
+import { ExcelImport } from './ExcelImport'
 import { QuickAdd } from './QuickAdd'
 
-type Panel = 'quick' | 'new' | null
+type Panel = 'quick' | 'excel' | 'new' | null
 
 /** The trainers (FR-1), with quick-add for many at once (FR-30). */
 export function EmployeesPage() {
@@ -44,6 +45,9 @@ export function EmployeesPage() {
         }
         actions={
           <>
+            <Button variant="secondary" onClick={() => setPanel('excel')}>
+              Import from Excel
+            </Button>
             <Button variant="secondary" onClick={() => setPanel('quick')}>
               Quick-add several
             </Button>
@@ -55,6 +59,11 @@ export function EmployeesPage() {
       {panel === 'quick' && (
         <Card className={s.panel}>
           <QuickAdd existing={list} onClose={() => setPanel(null)} />
+        </Card>
+      )}
+      {panel === 'excel' && (
+        <Card className={s.panel}>
+          <ExcelImport onCancel={() => setPanel(null)} />
         </Card>
       )}
       {panel === 'new' && (
